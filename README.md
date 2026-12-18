@@ -11,6 +11,10 @@ in der Home-Assistant-Seitenleiste.
 
 *Vorschau mit Beispieldaten. Am C64 erscheinen die Buchstaben in der Original-Schrift des C64.*
 
+So sieht es auf einem echten C64 aus (Termine unkenntlich gemacht):
+
+![HA64 auf einem echten Commodore 64](docs/c64-echt.jpg)
+
 ## Was du brauchst
 
 - einen Commodore 64 (oder C128 im C64-Modus) mit **WiC64** am Userport
