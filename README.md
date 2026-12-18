@@ -36,7 +36,9 @@ So sieht es auf einem echten C64 aus (Termine unkenntlich gemacht):
 
 2. **HA64** im Store suchen, installieren und starten. Der erste Start dauert ein paar Minuten, weil die App auf
    deinem Gerät gebaut wird.
-3. In der Seitenleiste erscheint **HA64**. Beim ersten Start hat HA64 schon eine Seite aus deinen Entitäten angelegt.
+3. Auf der Seite der App **In Seitenleiste anzeigen** einschalten. Dann erscheint **HA64** in der Seitenleiste.
+   Alternativ öffnest du die Einrichtung mit **Web-UI öffnen**. Beim ersten Start hat HA64 schon eine Seite aus
+   deinen Entitäten angelegt.
 
 ## Einrichten
 

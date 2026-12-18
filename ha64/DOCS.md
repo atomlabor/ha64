@@ -4,7 +4,8 @@ Home-Assistant-Dashboard für den Commodore 64 mit dem WLAN-Modul WiC64.
 
 ## Einrichten
 
-1. App starten und in der Seitenleiste **HA64** öffnen.
+1. App starten, **In Seitenleiste anzeigen** einschalten und in der Seitenleiste **HA64** öffnen
+   (oder **Web-UI öffnen**).
 2. Beim ersten Start legt HA64 schon eine Seite aus deinen Entitäten an.
 3. Bausteine von rechts in die Seite ziehen, Entitäten von links in die Plätze ziehen.
    Auf dem Handy: Entität antippen, dann den Platz antippen.
