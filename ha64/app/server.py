@@ -111,6 +111,19 @@ class HA:
             log('network info:', e)
         return None
 
+    def host_port(self):
+        """Port the WiC64 must use (the user may remap 8064 in the app settings)."""
+        if not SUPERVISED:
+            return int(os.environ.get('PUBLIC_PORT', PORT))
+        try:
+            net = self.call('/addons/self/info', base='http://supervisor').get('data', {}).get('network') or {}
+            p = net.get(f'{PORT}/tcp')
+            if p:
+                return int(p)
+        except Exception as e:
+            log('app info:', e)
+        return PORT
+
 
 # ------------------------------------------------------------ layout
 def default_layout(states):
@@ -123,14 +136,19 @@ def default_layout(states):
              and s.get('attributes', {}).get('device_class') == 'temperature'
              and render.fnum(s.get('state')) is not None]
     outdoor = [e for e in temps if any(w in e for w in ('outdoor', 'outd', 'aussen', 'outside', 'garten'))]
+    rooms = [e for e in temps if e not in outdoor and 16 <= render.fnum(states[e]['state']) <= 30
+             and not any(w in e for w in ('cpu', 'chip', 'board', 'brine', 'sole', 'flow', 'vorlauf',
+                                          'supply', 'condenser', 'water', 'wasser', 'battery'))]
     weather = first('weather.')
     persons = [e for e in first('person.', n=9) if states[e].get('state') not in ('unknown', 'unavailable')][:4]
-    lights = first('light.', n=8)
+    lights = [e for e in sorted(states) if e.startswith('light.')
+              and states[e].get('state') in ('on', 'off')
+              and not any(w in e for w in ('indicator', 'matrix', 'status', 'led_', 'summer', 'buzzer'))][:8]
     players = first('media_player.', prefer=('spotify',))
     p1 = [{'type': 'uhr', 'slots': {'weather': (weather or [None])[0], 'temp': (outdoor or [None])[0]}}]
-    if temps:
+    if rooms:
         p1.append({'type': 'sensoren', 'label': 'Raumklima',
-                   'slots': {f's{i + 1}': e for i, e in enumerate([t for t in temps if t not in outdoor][:3])}})
+                   'slots': {f's{i + 1}': e for i, e in enumerate(rooms[:3])}})
     if persons:
         p1.append({'type': 'personen', 'label': 'Zuhause',
                    'slots': {f'p{i + 1}': e for i, e in enumerate(persons)}})
@@ -144,7 +162,8 @@ def default_layout(states):
     p2 = []
     if weather:
         p2.append({'type': 'vorhersage', 'label': 'Vorhersage', 'slots': {'weather': weather[0]}})
-    cals = first('calendar.', n=2)
+    cals = [e for e in first('calendar.', prefer=('termin', 'famil', 'family', 'kalender', 'calendar'), n=20)
+            if states[e].get('state') != 'unavailable'][:2]
     if cals:
         p2.append({'type': 'termine', 'label': 'Termine', 'slots': {f'c{i + 1}': c for i, c in enumerate(cals)}})
     todo = first('todo.', prefer=('einkauf', 'shopping'))
@@ -194,6 +213,7 @@ class App:
         os.makedirs(DATA, exist_ok=True)
         self.layout = self.load_layout()
         self.ip = self.ha.lan_ip()
+        self.port = self.ha.host_port()
 
     def now(self):
         return datetime.datetime.now(self.tz) if self.tz else datetime.datetime.now().astimezone()
@@ -329,7 +349,7 @@ class C64Handler(Base):
             key = q.get('k', ['0'])[0][:1]
             self.reply(APP.screen(int(page) if page.isdigit() else 1, key), 'application/octet-stream')
         elif u.path in ('/ha64.prg', '/ha64'):
-            host = self.headers.get('Host') or f'{APP.ip}:{PORT}'
+            host = self.headers.get('Host') or f'{APP.ip}:{APP.port}'
             self.reply(APP.client_prg(host), 'application/octet-stream',
                        extra={'Content-Disposition': 'attachment; filename="ha64.prg"'})
         else:
@@ -358,10 +378,10 @@ class SetupHandler(Base):
             except Exception as e:
                 ents, err = [], str(e)
             self.json({'layout': APP.layout, 'blocks': render.block_defs(), 'entities': ents,
-                       'max_rows': render.CONTENT_ROWS, 'ip': APP.ip, 'port': PORT, 'error': err})
+                       'max_rows': render.CONTENT_ROWS, 'ip': APP.ip, 'port': APP.port, 'error': err})
         elif u.path == '/api/prg':
             q = urllib.parse.parse_qs(u.query)
-            host = q.get('host', [f'{APP.ip}:{PORT}'])[0]
+            host = q.get('host', [f'{APP.ip}:{APP.port}'])[0]
             self.reply(APP.client_prg(host), 'application/octet-stream',
                        extra={'Content-Disposition': 'attachment; filename="ha64.prg"'})
         else:

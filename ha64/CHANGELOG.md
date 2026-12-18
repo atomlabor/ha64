@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+- Einrichtungsseite zeigt den richtigen Port, wenn 8064 in den App-Einstellungen geändert wurde
+- Bessere erste Belegung: Raumtemperaturen und echte Lampen werden bevorzugt
+
 ## 1.0.0
 - Erste öffentliche Version
 - Einrichtung per Drag & Drop in der Home-Assistant-Seitenleiste mit Live-Vorschau
