@@ -1,6 +1,6 @@
 # HA64 ohne App-Store (Home Assistant Container oder Core)
 #   1. In Home Assistant: Profil > Sicherheit > Langlebiges Zugriffstoken erstellen
-#   2. HA_URL und HA_TOKEN unten eintragen
+#   2. HA_URL, HA_TOKEN und PUBLIC_HOST unten eintragen
 #   3. docker compose up -d
 #   4. Einrichtung: http://localhost:8099   C64: http://<IP-dieses-Rechners>:8064/ha64.prg
 services:
@@ -11,6 +11,8 @@ services:
     environment:
       HA_URL: "http://192.168.1.10:8123"
       HA_TOKEN: "HIER-DEIN-TOKEN"
+      PUBLIC_HOST: "192.168.1.20"   # IP dieses Rechners im Heimnetz (fuer den C64)
+      PUBLIC_PORT: "8064"           # nur aendern, wenn du den Port unten umlegst
       TZ: "Europe/Berlin"
     ports:
       - "8064:8064"            # fuer das WiC64

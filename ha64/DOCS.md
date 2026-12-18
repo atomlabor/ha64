@@ -30,3 +30,9 @@ Die Adresse steht auch unten rechts auf der Einrichtungsseite.
 Das WiC64 kann sich nicht anmelden. Deshalb hat Port 8064 kein Passwort.
 Schalten vom C64 ist darum standardmäßig aus. Wenn du es einschaltest, kann jeder in deinem Heimnetz
 die Schalter auf den Seiten bedienen. Gib Port 8064 nie ins Internet frei.
+
+## Unterstützen
+
+Gefällt dir HA64? [Ko-fi: Kaffee spendieren](https://ko-fi.com/atomlabor) ·
+Mehr Projekte im [Atomlabor Blog](https://blog.atomlabor.de) ·
+Quellcode auf [GitHub](https://github.com/atomlabor/ha64)

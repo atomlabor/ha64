@@ -1,5 +1,5 @@
 name: "HA64"
-version: "1.0.1"
+version: "1.0.2"
 slug: ha64
 description: "Home-Assistant-Dashboard für den Commodore 64 mit WiC64 – per Drag & Drop eingerichtet"
 url: "https://github.com/atomlabor/ha64"

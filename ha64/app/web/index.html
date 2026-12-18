@@ -85,6 +85,11 @@
   .slot.bad { border-color: var(--bad); }
   .slot .x { position: absolute; right: 4px; top: 4px; border: 0; background: none; color: var(--dim);
              padding: 2px 6px; font-size: 14px; }
+  .slot .nm { margin-top: 4px; padding: 3px 6px; font-size: 12px; width: 100%; }
+  .support { margin-top: 12px; font-size: 13px; color: var(--dim); }
+  .support a { color: var(--text); }
+  .kofi { display: inline-block; margin-top: 6px; background: #13c3ff; color: #fff !important; font-weight: 600;
+          padding: 6px 12px; border-radius: 6px; text-decoration: none; }
   .opt { margin-top: 8px; display: flex; gap: 8px; align-items: center; color: var(--dim); font-size: 12px; }
   .pal { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px;
          background: var(--panel2); cursor: grab; user-select: none; }
@@ -131,6 +136,10 @@
     <h2>Bausteine</h2>
     <div id="palette" style="overflow:auto"></div>
     <div class="c64url" id="c64url"></div>
+    <div class="support">Gefällt dir HA64? Unterstütze das Projekt:<br>
+      <a class="kofi" href="https://ko-fi.com/atomlabor" target="_blank" rel="noopener">☕ Ko-fi: Kaffee spendieren</a><br><br>
+      Mehr Projekte im <a href="https://blog.atomlabor.de" target="_blank" rel="noopener">Atomlabor Blog</a> ·
+      <a href="https://github.com/atomlabor/ha64" target="_blank" rel="noopener">GitHub</a></div>
   </section>
 </main>
 <div id="toast"></div>
@@ -263,6 +272,7 @@ function renderBlocks() {
           <span class="l">${esc(s.label)}</span>
           <span class="v ${id ? '' : 'empty'}" title="${esc(id || '')}">${id ? esc(e ? e.name : id + ' (fehlt)') : 'hierher ziehen'}</span>
           ${id ? `<button class="x" data-clear="${i}:${s.key}" title="leeren">✕</button>` : ''}
+          ${id && d.names ? `<input class="nm" type="text" maxlength="16" data-nm="${i}:${s.key}" placeholder="Name am C64 (optional)" value="${esc(b.options?.['name_' + s.key] || '')}">` : ''}
         </div>`;
       }).join('')}</div>${opts}
     </div>`;
@@ -276,9 +286,20 @@ function renderBlocks() {
   box.querySelectorAll('[data-opt]').forEach(sel => sel.onchange = () => {
     const b = p.blocks[+sel.dataset.i]; b.options = b.options || {}; b.options[sel.dataset.opt] = sel.value; setDirty();
   });
+  box.querySelectorAll('[data-nm]').forEach(inp => {
+    inp.addEventListener('click', ev => ev.stopPropagation());
+    inp.oninput = () => {
+      const [i, k] = inp.dataset.nm.split(':'); const b = p.blocks[+i];
+      b.options = b.options || {};
+      if (inp.value.trim()) b.options['name_' + k] = inp.value; else delete b.options['name_' + k];
+      setDirty();
+    };
+  });
   box.querySelectorAll('[data-clear]').forEach(btn => btn.onclick = ev => {
     ev.stopPropagation();
-    const [i, k] = btn.dataset.clear.split(':'); delete p.blocks[+i].slots[k]; setDirty(); renderBlocks();
+    const [i, k] = btn.dataset.clear.split(':'); delete p.blocks[+i].slots[k];
+    if (p.blocks[+i].options) delete p.blocks[+i].options['name_' + k];
+    setDirty(); renderBlocks();
   });
 
   // slots: drop entity or tap-assign
@@ -391,10 +412,17 @@ function renderPalette() {
 }
 
 function renderC64Url() {
-  const host = S.ip ? `${S.ip}:${S.port}` : `IP-deines-HA:${S.port}`;
+  if (!S.ip) {
+    $('c64url').innerHTML = `<b>Am C64 laden</b><br>Im WiC64-Menü öffnen:<br>
+      <code>http://IP-dieses-Servers:${S.port}/ha64.prg</code>
+      <p class="hint">Die eigene IP-Adresse ist unbekannt. Trage sie als PUBLIC_HOST in der docker-compose.yml ein,
+      dann gibt es hier auch den Download für Diskette oder SD2IEC.</p>`;
+    return;
+  }
+  const host = `${S.ip}:${S.port}`;
   $('c64url').innerHTML = `<b>Am C64 laden</b><br>Im WiC64-Menü diese Adresse öffnen:<br>
     <code>http://${esc(host)}/ha64.prg</code><br><br>
-    <a class="btn" href="api/prg${S.ip ? '' : '?host=' + encodeURIComponent(host)}">ha64.prg herunterladen</a>
+    <a class="btn" href="api/prg">ha64.prg herunterladen</a>
     <p class="hint">Für Diskette oder SD2IEC. Die Adresse ist im Programm schon eingetragen.</p>`;
 }
 

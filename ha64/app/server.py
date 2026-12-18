@@ -100,7 +100,7 @@ class HA:
 
     def lan_ip(self):
         if not SUPERVISED:
-            return None
+            return os.environ.get('PUBLIC_HOST') or None
         try:
             info = self.call('/network/info', base='http://supervisor')
             for itf in info.get('data', {}).get('interfaces', []):

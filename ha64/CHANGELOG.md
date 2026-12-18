@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.2
+- Feld „Name am C64“: lange Entitätsnamen für den C64 kürzen
+- Kleine Werte genauer (0,01 kW statt 0,0 kW), ganze Zahlen ohne Nachkomma
+- Docker ohne App-Store: PUBLIC_HOST für die richtige Adresse im C64-Programm
+- Ko-fi und Blog auf der Einrichtungsseite
+
 ## 1.0.1
 - Einrichtungsseite zeigt den richtigen Port, wenn 8064 in den App-Einstellungen geändert wurde
 - Bessere erste Belegung: Raumtemperaturen und echte Lampen werden bevorzugt

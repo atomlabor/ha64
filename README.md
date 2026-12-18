@@ -1,5 +1,9 @@
 # HA64 – Home Assistant auf dem Commodore 64
 
+[![Unterstütze mich auf Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/atomlabor)
+&nbsp;[![Atomlabor Blog](https://img.shields.io/badge/Blog-blog.atomlabor.de-6c5eb5?style=flat)](https://blog.atomlabor.de)
+&nbsp;[![Build](https://github.com/atomlabor/ha64/actions/workflows/build.yml/badge.svg)](https://github.com/atomlabor/ha64/actions/workflows/build.yml)
+
 HA64 bringt dein Smart Home auf einen echten C64. Das WLAN-Modul [WiC64](https://github.com/WiC64-Team) holt alle paar
 Sekunden einen fertig gezeichneten Bildschirm von deinem Home Assistant: Uhr, Wetter, Temperaturen, wer zu Hause
 ist, Musik, Termine, Einkaufsliste, Verlauf und bis zu acht Schalter. Eingerichtet wird alles per Drag & Drop
@@ -43,6 +47,7 @@ So sieht es auf einem echten C64 aus (Termine unkenntlich gemacht):
   antippen.
 - Reihenfolge mit ⠿ verschieben oder mit ↑ ↓
 - Jeder Baustein außer dem ersten bekommt eine Überschrift, die du ändern kannst
+- Lange Namen kürzt du mit dem Feld „Name am C64“ unter der Entität (bei Messwerten, Personen, Zuständen, Schaltern, Verlauf und Textzeile)
 - Weitere Seiten mit **+ Seite** (bis zu 9)
 - Die Vorschau zeigt sofort, wie es am C64 aussieht. **Speichern** nicht vergessen.
 
@@ -100,7 +105,8 @@ Passwort. Daraus folgt:
 Für Home Assistant **Container** oder **Core** gibt es ein Docker-Image:
 
 1. In Home Assistant ein langlebiges Zugriffstoken anlegen (Profil › Sicherheit).
-2. `docker-compose.yml` öffnen, `HA_URL` und `HA_TOKEN` eintragen.
+2. `docker-compose.yml` öffnen, `HA_URL`, `HA_TOKEN` und `PUBLIC_HOST` (die IP dieses Rechners im Heimnetz)
+   eintragen.
 3. `docker compose up -d`
 4. Einrichtung im Browser auf demselben Rechner: `http://localhost:8099`
    C64: `http://<IP-dieses-Rechners>:8064/ha64.prg`
@@ -139,7 +145,16 @@ besonders willkommen.
 Alle Symbole und Schriften auf dem C64-Bildschirm sind für HA64 neu gezeichnet. Die Buchstaben stammen zur Laufzeit
 aus dem Zeichen-ROM deines eigenen C64.
 
+## Unterstützen
+
+HA64 ist ein Freizeitprojekt und bleibt kostenlos. Wenn es dir Freude macht, spendier mir gern einen Kaffee:
+
+[![Unterstütze mich auf Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/atomlabor)
+
+Mehr Projekte rund um Retro-Computer, Smart Home und Technik gibt es im
+**[Atomlabor Blog](https://blog.atomlabor.de)**.
+
 ## Lizenz
 
-MIT – siehe [LICENSE](LICENSE). Ein Projekt von [Atomlabor](https://github.com/atomlabor).
-Wenn dir HA64 gefällt: [Ko-fi](https://ko-fi.com/atomlabor).
+MIT – siehe [LICENSE](LICENSE). Ein Projekt von [Atomlabor](https://github.com/atomlabor) ·
+[blog.atomlabor.de](https://blog.atomlabor.de)

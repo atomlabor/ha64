@@ -83,11 +83,15 @@ BLOCKS = {
 }
 
 
+# blocks whose slots can get a short display name (options['name_<slot>'])
+NAMEABLE = {'sensoren', 'personen', 'status', 'schalter', 'verlauf', 'zeile'}
+
+
 def block_defs():
     """JSON-friendly block list for the setup page."""
     return [{'type': t, 'name': b['name'], 'height': b['height'], 'help': b['help'],
              'slots': [{'key': k, 'label': l, 'domains': d} for k, l, d in b['slots']],
-             'options': b.get('options', {})}
+             'options': b.get('options', {}), 'names': t in NAMEABLE}
             for t, b in BLOCKS.items()]
 
 
@@ -179,7 +183,7 @@ def b_personen(sc, y, slots, opts, c):
         home = st.get('state') == 'home'
         x = 2 + i * 9
         sc.icon(y, x, 'person', LGREEN if home else DGREY)
-        sc.text(y, x + 2, fit(c.name(eid), 7), WHITE if home else GREY)
+        sc.text(y, x + 2, fit(opts.get(f'name_p{i + 1}') or c.name(eid), 7), WHITE if home else GREY)
         where = 'da' if home else ('weg' if st.get('state') in ('not_home', None, '') else st.get('state'))
         sc.text(y + 1, x + 2, fit(where, 7), LGREEN if home else GREY)
 
@@ -198,7 +202,13 @@ BIN_DC = {'door': ('offen', 'zu'), 'window': ('offen', 'zu'), 'opening': ('offen
 
 
 def vfmt(v):
-    return str(int(v)) if v is not None and v % 1 == 0 and abs(v) < 100000 else num(v)
+    """Readable number: 0,01 / 1,25 / 23,4 / 412 (German comma)."""
+    if v is None:
+        return '--'
+    if v % 1 == 0 or abs(v) >= 100:
+        return str(int(round(v)))
+    d = 1 if abs(v) >= 10 else 2
+    return num(v, d).rstrip('0').rstrip(',') if d == 2 else num(v, d)
 
 
 def _state_text(st):
@@ -392,8 +402,8 @@ def b_verlauf(sc, y, slots, opts, c):
     sc.text(y + 1, 28, fit(f'{_state_text(st)}', 10), WHITE)
     if nums:
         mx, mn = max(nums), min(nums)
-        sc.text(y + 2, 28, fit(f'max {num(mx, 1 if mx % 1 else 0)}', 10), GREY)
-        sc.text(y + 3, 28, fit(f'min {num(mn, 1 if mn % 1 else 0)}', 10), GREY)
+        sc.text(y + 2, 28, fit(f'max {vfmt(mx)}', 10), GREY)
+        sc.text(y + 3, 28, fit(f'min {vfmt(mn)}', 10), GREY)
 
 
 def b_einkauf(sc, y, slots, opts, c):
