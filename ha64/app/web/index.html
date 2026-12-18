@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HA64 einrichten</title>
+<style>
+  :root {
+    --bg: #111418; --panel: #1b1f25; --panel2: #232831; --line: #2f3540;
+    --text: #e6e8eb; --dim: #9aa3ad; --c64: #352879; --c64b: #6c5eb5;
+    --accent: #8a7ef0; --ok: #79c37a; --warn: #e0b34f; --bad: #e06c6c;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+           padding: 12px 16px; background: var(--panel); border-bottom: 1px solid var(--line);
+           position: sticky; top: 0; z-index: 5; }
+  header h1 { font-size: 18px; margin: 0 8px 0 0; letter-spacing: 1px; }
+  header h1 span { color: var(--accent); }
+  input[type=text], input[type=search], select {
+    background: var(--panel2); color: var(--text); border: 1px solid var(--line);
+    border-radius: 6px; padding: 6px 8px; font: inherit; }
+  button, .btn { background: var(--panel2); color: var(--text); border: 1px solid var(--line);
+    border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer; text-decoration: none; }
+  button:hover, .btn:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.primary.dirty::after { content: " •"; }
+  button:disabled { opacity: .45; cursor: default; }
+  label.chk { display: flex; gap: 6px; align-items: center; color: var(--dim); }
+  .spacer { flex: 1; }
+  #status { color: var(--dim); min-width: 120px; }
+  main { display: grid; grid-template-columns: 280px minmax(0, 1fr) 250px; gap: 14px; padding: 14px 16px; }
+  @media (max-width: 1100px) {
+    main { grid-template-columns: minmax(0, 1fr); padding: 10px; }
+    main > section:nth-child(2) { order: -1; }
+    header #title { order: 10; flex-basis: 100%; }
+    .bhead { flex-wrap: wrap; }
+    .bhead input { order: 10; flex-basis: 100%; }
+  }
+  section.panel { min-width: 0; }
+  section.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+  section.panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .8px; color: var(--dim);
+                     margin: 0 0 10px; }
+  .sticky { position: sticky; top: 74px; max-height: calc(100vh - 90px); display: flex; flex-direction: column; }
+  @media (max-width: 1100px) { .sticky { position: static; max-height: none; } }
+  #entList { overflow: auto; flex: 1; margin-top: 8px; min-height: 200px; }
+  @media (max-width: 1100px) { #entList { max-height: 320px; } }
+  .ent { padding: 6px 8px; border-radius: 6px; cursor: grab; border: 1px solid transparent;
+         display: flex; flex-direction: column; user-select: none; }
+  .ent:hover { background: var(--panel2); }
+  .ent.sel { border-color: var(--accent); background: #2a2550; }
+  .ent .n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ent .i { color: var(--dim); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ent.off { opacity: .35; }
+  .hint { color: var(--dim); font-size: 12px; margin: 6px 0 0; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; align-items: center; }
+  .tabs button.on { border-color: var(--accent); background: #2a2550; }
+  .screenwrap { background: var(--c64b); padding: 18px; border-radius: 8px; display: flex; justify-content: center; }
+  canvas { image-rendering: pixelated; width: 100%; max-width: 640px; height: auto; display: block; }
+  .rows { margin: 10px 0; display: flex; align-items: center; gap: 10px; color: var(--dim); }
+  .meter { flex: 1; height: 8px; background: var(--panel2); border-radius: 4px; overflow: hidden; }
+  .meter i { display: block; height: 100%; background: var(--ok); }
+  .meter i.full { background: var(--warn); }
+  #blocks { display: flex; flex-direction: column; gap: 10px; min-height: 60px;
+            border: 2px dashed transparent; border-radius: 10px; padding: 4px; }
+  #blocks.over { border-color: var(--accent); }
+  .block { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+  .block.dragging { opacity: .4; }
+  .block.dropbefore { box-shadow: 0 -3px 0 var(--accent); }
+  .bhead { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .bhead .grip { cursor: grab; color: var(--dim); font-size: 18px; padding: 0 4px; }
+  .bhead b { white-space: nowrap; }
+  .bhead .h { color: var(--dim); font-size: 12px; white-space: nowrap; }
+  .bhead input { flex: 1; min-width: 60px; }
+  .bhead button { padding: 4px 8px; }
+  .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px; }
+  .slot { border: 1px dashed var(--line); border-radius: 6px; padding: 6px 8px; min-height: 48px;
+          display: flex; flex-direction: column; justify-content: center; position: relative; cursor: pointer; }
+  .slot .l { color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+  .slot .v { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 18px; }
+  .slot .v.empty { color: var(--dim); font-style: italic; }
+  .slot.filled { border-style: solid; background: #1e2230; }
+  .slot.over, .slot.target { border-color: var(--accent); background: #2a2550; }
+  .slot.bad { border-color: var(--bad); }
+  .slot .x { position: absolute; right: 4px; top: 4px; border: 0; background: none; color: var(--dim);
+             padding: 2px 6px; font-size: 14px; }
+  .opt { margin-top: 8px; display: flex; gap: 8px; align-items: center; color: var(--dim); font-size: 12px; }
+  .pal { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px;
+         background: var(--panel2); cursor: grab; user-select: none; }
+  .pal b { display: flex; justify-content: space-between; gap: 8px; }
+  .pal b span { color: var(--dim); font-weight: 400; font-size: 12px; white-space: nowrap; }
+  .pal p { margin: 4px 0 6px; color: var(--dim); font-size: 12px; }
+  .pal.nope { opacity: .4; cursor: not-allowed; }
+  .pal button { padding: 3px 10px; font-size: 12px; }
+  .c64url { background: var(--panel2); border-radius: 8px; padding: 10px; margin-top: 12px; font-size: 13px; }
+  .c64url code { color: var(--accent); word-break: break-all; }
+  #toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--panel2);
+           border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; display: none; z-index: 9; }
+  .err { color: var(--bad); }
+</style>
+</head>
+<body>
+<header>
+  <h1><span>HA</span>64</h1>
+  <input type="text" id="title" maxlength="24" placeholder="Titel" title="Titel oben im Rahmen">
+  <label class="chk"><input type="checkbox" id="allowToggle"> Schalten vom C64 erlauben</label>
+  <div class="spacer"></div>
+  <span id="status"></span>
+  <button class="primary" id="save">Speichern</button>
+</header>
+
+<main>
+  <section class="panel sticky">
+    <h2>Entitäten</h2>
+    <input type="search" id="search" placeholder="Suchen …">
+    <select id="domain" style="margin-top:6px"><option value="">Alle Bereiche</option></select>
+    <p class="hint">In einen Platz ziehen. Auf dem Handy: antippen, dann den Platz antippen.</p>
+    <div id="entList"></div>
+  </section>
+
+  <section class="panel">
+    <div class="tabs" id="tabs"></div>
+    <div class="screenwrap"><canvas id="screen" width="640" height="400"></canvas></div>
+    <div class="rows"><span id="rowsText"></span><div class="meter"><i id="rowsBar"></i></div></div>
+    <div id="blocks"></div>
+    <p class="hint" id="emptyHint">Ziehe Bausteine von rechts hierher.</p>
+  </section>
+
+  <section class="panel sticky">
+    <h2>Bausteine</h2>
+    <div id="palette" style="overflow:auto"></div>
+    <div class="c64url" id="c64url"></div>
+  </section>
+</main>
+<div id="toast"></div>
+
+<script>
+const PAL = ['#000000','#ffffff','#68372b','#70a4b2','#6f3d86','#588d43','#352879','#b8c76f',
+             '#6f4f25','#433900','#9a6759','#444444','#6c6c6c','#9ad284','#6c5eb5','#959595'];
+const DOM_DE = {light:'Licht', switch:'Schalter', sensor:'Sensor', binary_sensor:'Binärsensor',
+  person:'Person', device_tracker:'Gerät', weather:'Wetter', calendar:'Kalender', todo:'To-do',
+  media_player:'Medien', cover:'Rollo', lock:'Schloss', climate:'Klima', input_boolean:'Helfer (an/aus)',
+  input_number:'Helfer (Zahl)', number:'Zahl', counter:'Zähler', script:'Skript', scene:'Szene',
+  fan:'Lüfter', automation:'Automation', input_text:'Helfer (Text)', input_select:'Helfer (Auswahl)'};
+
+let S = null;          // state from server: blocks, entities, ...
+let L = null;          // working layout
+let page = 0;
+let dirty = false;
+let selEnt = null;     // tap-to-assign: entity picked first
+let target = null;     // tap-to-assign: slot picked first {i, slot}
+let dragBlock = null;  // index of block being moved
+let previewTimer = null;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const def = t => S.blocks.find(b => b.type === t);
+const ent = id => S.entities.find(e => e.id === id);
+
+function toast(msg, bad) {
+  const t = $('toast'); t.textContent = msg; t.style.display = 'block';
+  t.style.color = bad ? 'var(--bad)' : 'var(--text)';
+  clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 2600);
+}
+
+function setDirty(v = true) {
+  dirty = v; $('save').classList.toggle('dirty', v);
+  $('status').textContent = v ? 'nicht gespeichert' : 'gespeichert';
+  if (v) schedulePreview();
+}
+
+function rowsUsed(p) {
+  return p.blocks.reduce((n, b, i) => n + (def(b.type)?.height || 0) + (i ? 1 : 0), 0);
+}
+
+function fits(slot, e) {
+  return !slot.domains || slot.domains.includes(e.domain);
+}
+
+// ------------------------------------------------------------ entities
+function renderEntities() {
+  const q = $('search').value.toLowerCase().trim();
+  const d = $('domain').value;
+  const list = $('entList');
+  const rows = S.entities.filter(e =>
+    (!d || e.domain === d) && (!q || e.id.toLowerCase().includes(q) || (e.name || '').toLowerCase().includes(q)));
+  list.innerHTML = rows.slice(0, 400).map(e => `
+    <div class="ent ${selEnt === e.id ? 'sel' : ''}" draggable="true" data-id="${esc(e.id)}">
+      <span class="n">${esc(e.name)}</span>
+      <span class="i">${esc(e.id)} · ${esc(e.state)}${e.unit ? ' ' + esc(e.unit) : ''}</span>
+    </div>`).join('') + (rows.length > 400 ? `<p class="hint">… ${rows.length - 400} weitere, bitte suchen</p>` : '')
+    + (rows.length ? '' : '<p class="hint">Keine Treffer.</p>');
+  list.querySelectorAll('.ent').forEach(el => {
+    el.addEventListener('dragstart', ev => {
+      ev.dataTransfer.setData('text/x-entity', el.dataset.id);
+      ev.dataTransfer.effectAllowed = 'copy';
+      markTargets(el.dataset.id);
+    });
+    el.addEventListener('dragend', () => markTargets(null));
+    el.addEventListener('click', () => {
+      if (target) {
+        const t = target; target = null; markSlot(null);
+        assign(t.i, t.slot, el.dataset.id);
+        document.querySelector(`.slot[data-i="${t.i}"][data-key="${t.slot.key}"]`)?.scrollIntoView({block: 'center', behavior: 'smooth'});
+        return;
+      }
+      selEnt = selEnt === el.dataset.id ? null : el.dataset.id;
+      renderEntities(); markTargets(selEnt);
+      if (selEnt) toast('Jetzt einen passenden Platz antippen');
+    });
+  });
+}
+
+function markSlot(el) {
+  document.querySelectorAll('.slot.over').forEach(x => x.classList.remove('over'));
+  if (el) el.classList.add('over');
+}
+
+function markTargets(id) {
+  const e = id && ent(id);
+  document.querySelectorAll('.slot').forEach(el => {
+    const slot = def(el.dataset.type).slots.find(s => s.key === el.dataset.key);
+    el.classList.toggle('target', !!e && fits(slot, e));
+  });
+}
+
+// ------------------------------------------------------------ page + blocks
+function renderTabs() {
+  const t = $('tabs');
+  t.innerHTML = L.pages.map((p, i) =>
+    `<button class="${i === page ? 'on' : ''}" data-p="${i}">Seite ${i + 1}</button>`).join('')
+    + (L.pages.length < 9 ? '<button id="addPage" title="Seite hinzufügen">+ Seite</button>' : '')
+    + (L.pages.length > 1 ? '<span class="spacer"></span><button id="delPage">Seite löschen</button>' : '');
+  t.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { page = +b.dataset.p; renderAll(); schedulePreview(0); });
+  if ($('addPage')) $('addPage').onclick = () => { L.pages.push({blocks: []}); page = L.pages.length - 1; setDirty(); renderAll(); };
+  if ($('delPage')) $('delPage').onclick = () => {
+    if (!confirm(`Seite ${page + 1} mit allen Bausteinen löschen?`)) return;
+    L.pages.splice(page, 1); page = Math.max(0, page - 1); setDirty(); renderAll();
+  };
+}
+
+function renderBlocks() {
+  const p = L.pages[page];
+  const box = $('blocks');
+  box.innerHTML = p.blocks.map((b, i) => {
+    const d = def(b.type);
+    const opts = Object.entries(d.options || {}).map(([k, vals]) =>
+      `<label class="opt">Symbol <select data-opt="${k}" data-i="${i}">${vals.map(v =>
+        `<option value="${v}" ${(b.options?.[k] || vals[0]) === v ? 'selected' : ''}>${v === 'cal' ? 'Kalender' : v === 'trash' ? 'Mülltonne' : v}</option>`).join('')}</select></label>`).join('');
+    return `<div class="block" data-i="${i}">
+      <div class="bhead">
+        <span class="grip" draggable="true" title="Ziehen zum Verschieben">⠿</span>
+        <b>${esc(d.name)}</b><span class="h">${d.height} Zeilen</span>
+        ${i ? `<input type="text" data-label="${i}" maxlength="20" placeholder="Überschrift" value="${esc(b.label || '')}">` : '<span class="spacer"></span>'}
+        <button data-up="${i}" title="nach oben" ${i ? '' : 'disabled'}>↑</button>
+        <button data-down="${i}" title="nach unten" ${i < p.blocks.length - 1 ? '' : 'disabled'}>↓</button>
+        <button data-del="${i}" title="entfernen">✕</button>
+      </div>
+      <div class="slots">${d.slots.map(s => {
+        const id = b.slots?.[s.key]; const e = id && ent(id);
+        return `<div class="slot ${id ? 'filled' : ''}" data-i="${i}" data-type="${b.type}" data-key="${s.key}">
+          <span class="l">${esc(s.label)}</span>
+          <span class="v ${id ? '' : 'empty'}" title="${esc(id || '')}">${id ? esc(e ? e.name : id + ' (fehlt)') : 'hierher ziehen'}</span>
+          ${id ? `<button class="x" data-clear="${i}:${s.key}" title="leeren">✕</button>` : ''}
+        </div>`;
+      }).join('')}</div>${opts}
+    </div>`;
+  }).join('');
+  $('emptyHint').style.display = p.blocks.length ? 'none' : 'block';
+
+  box.querySelectorAll('[data-up]').forEach(b => b.onclick = () => move(+b.dataset.up, -1));
+  box.querySelectorAll('[data-down]').forEach(b => b.onclick = () => move(+b.dataset.down, 1));
+  box.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { p.blocks.splice(+b.dataset.del, 1); setDirty(); renderAll(); });
+  box.querySelectorAll('[data-label]').forEach(inp => inp.oninput = () => { p.blocks[+inp.dataset.label].label = inp.value; setDirty(); });
+  box.querySelectorAll('[data-opt]').forEach(sel => sel.onchange = () => {
+    const b = p.blocks[+sel.dataset.i]; b.options = b.options || {}; b.options[sel.dataset.opt] = sel.value; setDirty();
+  });
+  box.querySelectorAll('[data-clear]').forEach(btn => btn.onclick = ev => {
+    ev.stopPropagation();
+    const [i, k] = btn.dataset.clear.split(':'); delete p.blocks[+i].slots[k]; setDirty(); renderBlocks();
+  });
+
+  // slots: drop entity or tap-assign
+  box.querySelectorAll('.slot').forEach(el => {
+    const slot = def(el.dataset.type).slots.find(s => s.key === el.dataset.key);
+    el.addEventListener('dragover', ev => {
+      if (!ev.dataTransfer.types.includes('text/x-entity')) return;
+      ev.preventDefault(); el.classList.add('over');
+    });
+    el.addEventListener('dragleave', () => el.classList.remove('over'));
+    el.addEventListener('drop', ev => {
+      el.classList.remove('over');
+      const id = ev.dataTransfer.getData('text/x-entity');
+      if (!id) return;
+      ev.preventDefault(); ev.stopPropagation();
+      assign(+el.dataset.i, slot, id);
+    });
+    el.addEventListener('click', () => {
+      if (selEnt) { assign(+el.dataset.i, slot, selEnt); return; }
+      // slot first: pick the entity next
+      target = {i: +el.dataset.i, slot}; markSlot(el);
+      if (slot.domains && slot.domains.length === 1) $('domain').value = slot.domains[0]; else $('domain').value = '';
+      renderEntities();
+      if (window.innerWidth <= 1100) $('search').scrollIntoView({block: 'start', behavior: 'smooth'});
+      toast(`Entität für „${slot.label}“ wählen`);
+    });
+  });
+
+  // block reorder by dragging the grip
+  box.querySelectorAll('.grip').forEach(g => {
+    g.addEventListener('dragstart', ev => {
+      dragBlock = +g.closest('.block').dataset.i;
+      ev.dataTransfer.setData('text/x-move', String(dragBlock));
+      g.closest('.block').classList.add('dragging');
+    });
+    g.addEventListener('dragend', () => { dragBlock = null; renderBlocks(); });
+  });
+  box.querySelectorAll('.block').forEach(el => {
+    el.addEventListener('dragover', ev => {
+      if (ev.dataTransfer.types.includes('text/x-move') || ev.dataTransfer.types.includes('text/x-block')) {
+        ev.preventDefault(); el.classList.add('dropbefore');
+      }
+    });
+    el.addEventListener('dragleave', () => el.classList.remove('dropbefore'));
+    el.addEventListener('drop', ev => {
+      el.classList.remove('dropbefore');
+      const to = +el.dataset.i;
+      if (ev.dataTransfer.types.includes('text/x-move')) {
+        ev.preventDefault(); ev.stopPropagation();
+        const from = +ev.dataTransfer.getData('text/x-move');
+        const [b] = p.blocks.splice(from, 1); p.blocks.splice(from < to ? to - 1 : to, 0, b);
+        setDirty(); renderAll();
+      } else if (ev.dataTransfer.types.includes('text/x-block')) {
+        ev.preventDefault(); ev.stopPropagation();
+        addBlock(ev.dataTransfer.getData('text/x-block'), to);
+      }
+    });
+  });
+}
+
+function assign(i, slot, id) {
+  const e = ent(id);
+  if (!e) return;
+  if (!fits(slot, e)) {
+    toast(`${e.name} passt hier nicht (erwartet: ${slot.domains.map(d => DOM_DE[d] || d).join(', ')})`, true);
+    return;
+  }
+  const b = L.pages[page].blocks[i]; b.slots = b.slots || {}; b.slots[slot.key] = id;
+  selEnt = null; renderEntities(); setDirty(); renderBlocks();
+}
+
+function move(i, dir) {
+  const bl = L.pages[page].blocks; const j = i + dir;
+  if (j < 0 || j >= bl.length) return;
+  [bl[i], bl[j]] = [bl[j], bl[i]]; setDirty(); renderAll();
+}
+
+function addBlock(type, at) {
+  const p = L.pages[page]; const d = def(type);
+  const need = d.height + (p.blocks.length ? 1 : 0);
+  if (rowsUsed(p) + need > S.max_rows) { toast('Kein Platz mehr auf dieser Seite. Neue Seite anlegen?', true); return; }
+  const b = {type, label: p.blocks.length ? d.name : '', slots: {}, options: {}};
+  if (at == null || at > p.blocks.length) p.blocks.push(b); else p.blocks.splice(at, 0, b);
+  setDirty(); renderAll();
+}
+
+function renderRows() {
+  const used = rowsUsed(L.pages[page]);
+  $('rowsText').textContent = `${used} von ${S.max_rows} Zeilen belegt`;
+  $('rowsBar').style.width = Math.min(100, used / S.max_rows * 100) + '%';
+  $('rowsBar').classList.toggle('full', used >= S.max_rows - 1);
+}
+
+function renderPalette() {
+  const p = L.pages[page]; const free = S.max_rows - rowsUsed(p);
+  const pal = $('palette');
+  pal.innerHTML = S.blocks.map(d => {
+    const need = d.height + (p.blocks.length ? 1 : 0);
+    const ok = need <= free;
+    return `<div class="pal ${ok ? '' : 'nope'}" draggable="${ok}" data-type="${d.type}">
+      <b>${esc(d.name)} <span>${d.height} Zeile${d.height > 1 ? 'n' : ''}</span></b>
+      <p>${esc(d.help)}</p>
+      <button data-add="${d.type}" ${ok ? '' : 'disabled'}>Hinzufügen</button>
+    </div>`;
+  }).join('');
+  pal.querySelectorAll('.pal[draggable=true]').forEach(el => el.addEventListener('dragstart', ev => {
+    ev.dataTransfer.setData('text/x-block', el.dataset.type); ev.dataTransfer.effectAllowed = 'copy';
+  }));
+  pal.querySelectorAll('[data-add]').forEach(b => b.onclick = () => addBlock(b.dataset.add));
+}
+
+function renderC64Url() {
+  const host = S.ip ? `${S.ip}:${S.port}` : `IP-deines-HA:${S.port}`;
+  $('c64url').innerHTML = `<b>Am C64 laden</b><br>Im WiC64-Menü diese Adresse öffnen:<br>
+    <code>http://${esc(host)}/ha64.prg</code><br><br>
+    <a class="btn" href="api/prg${S.ip ? '' : '?host=' + encodeURIComponent(host)}">ha64.prg herunterladen</a>
+    <p class="hint">Für Diskette oder SD2IEC. Die Adresse ist im Programm schon eingetragen.</p>`;
+}
+
+function renderAll() {
+  renderTabs(); renderBlocks(); renderRows(); renderPalette();
+}
+
+// ------------------------------------------------------------ preview
+function schedulePreview(delay = 450) {
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(preview, delay);
+}
+
+async function preview() {
+  try {
+    const r = await fetch('api/preview', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({layout: L, page: page + 1})});
+    const j = await r.json();
+    drawScreen(Uint8Array.from(atob(j.data), c => c.charCodeAt(0)));
+  } catch (e) { $('status').textContent = 'Vorschau fehlgeschlagen'; }
+}
+
+function scrCode2Char(c) {
+  if (c >= 1 && c <= 26) return String.fromCharCode(c + 96);
+  if ((c >= 32 && c <= 63) || (c >= 65 && c <= 90)) return String.fromCharCode(c);
+  if (c === 0) return '@';
+  if (c === 27) return '['; if (c === 29) return ']';
+  return ' ';
+}
+
+function drawScreen(b) {
+  const cv = $('screen'), g = cv.getContext('2d'); const S2 = 2;
+  g.imageSmoothingEnabled = false;
+  g.fillStyle = PAL[b[3025] & 15]; g.fillRect(0, 0, cv.width, cv.height);
+  g.font = `bold ${8.6 * S2}px ui-monospace, Menlo, Consolas, monospace`;
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (let i = 0; i < 1000; i++) {
+    const c = b[i], col = PAL[b[1000 + i] & 15];
+    const x = (i % 40) * 8 * S2, y = Math.floor(i / 40) * 8 * S2;
+    g.fillStyle = col;
+    if (c >= 128) {
+      const off = 2000 + (c - 128) * 8;
+      for (let r = 0; r < 8; r++) {
+        const row = b[off + r];
+        for (let k = 0; k < 8; k++) if (row & (128 >> k)) g.fillRect(x + k * S2, y + r * S2, S2, S2);
+      }
+    } else {
+      const ch = scrCode2Char(c);
+      if (ch !== ' ') g.fillText(ch, x + 4 * S2, y + 4.4 * S2);
+    }
+  }
+  document.querySelector('.screenwrap').style.background = PAL[b[3024] & 15];
+}
+
+// ------------------------------------------------------------ load + save
+async function load() {
+  const r = await fetch('api/state'); S = await r.json();
+  if (S.error) toast('Home Assistant antwortet nicht: ' + S.error, true);
+  L = JSON.parse(JSON.stringify(S.layout));
+  $('title').value = L.title || '';
+  $('allowToggle').checked = !!L.allow_toggle;
+  const doms = [...new Set(S.entities.map(e => e.domain))].sort();
+  $('domain').innerHTML = '<option value="">Alle Bereiche</option>' +
+    doms.map(d => `<option value="${d}">${esc(DOM_DE[d] || d)}</option>`).join('');
+  renderEntities(); renderAll(); renderC64Url(); setDirty(false); schedulePreview(0);
+}
+
+async function save() {
+  $('save').disabled = true;
+  try {
+    const r = await fetch('api/layout', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(L)});
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'Fehler');
+    L = j.layout; setDirty(false); renderAll(); schedulePreview(0);
+    toast('Gespeichert. Der C64 zeigt es beim nächsten Laden.');
+  } catch (e) { toast('Speichern fehlgeschlagen: ' + e.message, true); }
+  $('save').disabled = false;
+}
+
+$('search').oninput = renderEntities;
+$('domain').onchange = renderEntities;
+$('title').oninput = () => { L.title = $('title').value; setDirty(); };
+$('allowToggle').onchange = () => { L.allow_toggle = $('allowToggle').checked; setDirty(); };
+$('save').onclick = save;
+$('blocks').addEventListener('dragover', ev => {
+  if (ev.dataTransfer.types.includes('text/x-block')) { ev.preventDefault(); $('blocks').classList.add('over'); }
+});
+$('blocks').addEventListener('dragleave', () => $('blocks').classList.remove('over'));
+$('blocks').addEventListener('drop', ev => {
+  $('blocks').classList.remove('over');
+  if (ev.dataTransfer.types.includes('text/x-block')) { ev.preventDefault(); addBlock(ev.dataTransfer.getData('text/x-block')); }
+});
+window.addEventListener('beforeunload', ev => { if (dirty) { ev.preventDefault(); ev.returnValue = ''; } });
+setInterval(() => { if (!document.hidden) schedulePreview(0); }, 30000);
+load();
+</script>
+</body>
+</html>

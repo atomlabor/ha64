@@ -1,1 +1,141 @@
-# ha64
+# HA64 – Home Assistant auf dem Commodore 64
+
+HA64 bringt dein Smart Home auf einen echten C64. Das WLAN-Modul [WiC64](https://github.com/WiC64-Team) holt alle paar
+Sekunden einen fertig gezeichneten Bildschirm von deinem Home Assistant: Uhr, Wetter, Temperaturen, wer zu Hause
+ist, Musik, Termine, Einkaufsliste, Verlauf und bis zu acht Schalter. Eingerichtet wird alles per Drag & Drop
+in der Home-Assistant-Seitenleiste.
+
+| Seite 1 | Seite 2 |
+|---|---|
+| ![Seite 1](docs/seite1.png) | ![Seite 2](docs/seite2.png) |
+
+*Vorschau mit Beispieldaten. Am C64 erscheinen die Buchstaben in der Original-Schrift des C64.*
+
+## Was du brauchst
+
+- einen Commodore 64 (oder C128 im C64-Modus) mit **WiC64** am Userport
+- **Home Assistant OS** oder **Supervised** (für Container/Core siehe [Ohne App-Store](#ohne-app-store))
+
+## Installation
+
+1. In Home Assistant: **Einstellungen › Apps › App-Store › ⋮ › Repositories** und diese Adresse hinzufügen:
+
+   ```
+   https://github.com/atomlabor/ha64
+   ```
+
+   Oder direkt: [![Repository hinzufügen](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fatomlabor%2Fha64)
+
+2. **HA64** im Store suchen, installieren und starten. Der erste Start dauert ein paar Minuten, weil die App auf
+   deinem Gerät gebaut wird.
+3. In der Seitenleiste erscheint **HA64**. Beim ersten Start hat HA64 schon eine Seite aus deinen Entitäten angelegt.
+
+## Einrichten
+
+![Einrichtungsseite](docs/einrichtung.png)
+
+- **Bausteine** von rechts in die Seite ziehen oder mit „Hinzufügen“ anhängen
+- **Entitäten** von links in die Plätze eines Bausteins ziehen. Auf dem Handy: Entität antippen, dann den Platz
+  antippen.
+- Reihenfolge mit ⠿ verschieben oder mit ↑ ↓
+- Jeder Baustein außer dem ersten bekommt eine Überschrift, die du ändern kannst
+- Weitere Seiten mit **+ Seite** (bis zu 9)
+- Die Vorschau zeigt sofort, wie es am C64 aussieht. **Speichern** nicht vergessen.
+
+Eine Seite hat 23 Zeilen. Zwischen zwei Bausteinen steht eine Zeile mit der Überschrift.
+
+| Baustein | Zeilen | Inhalt |
+|---|---|---|
+| Uhr & Wetter | 4 | große Uhr, Datum, Wettersymbol, Außentemperatur |
+| Drei Messwerte | 3 | drei Sensoren mit Symbol und Balken |
+| Personen | 2 | bis zu vier Personen: da oder weg |
+| Zwei Zustände | 2 | zwei beliebige Entitäten, z. B. Türschloss und Fenster |
+| Musik | 2 | Titel und Interpret eines Media-Players |
+| Nächster Termin | 2 | nächster Eintrag eines Kalenders, z. B. Müllabfuhr |
+| Terminliste | 4 | die nächsten vier Termine aus bis zu drei Kalendern |
+| Wettervorhersage | 3 | vier Tage mit Symbol, Höchst- und Tiefstwert, Regenwahrscheinlichkeit |
+| Schalter | 4 | bis zu acht Lichter, Schalter, Rollos, Skripte oder Szenen |
+| Verlauf 24 h | 4 | Balkendiagramm eines Messwerts über 24 Stunden |
+| Einkaufsliste | 3 | bis zu sechs offene Einträge einer To-do-Liste |
+| Textzeile | 1 | Name und Zustand einer beliebigen Entität |
+
+## Am C64
+
+Im WiC64-Menü das Programm per URL laden:
+
+```
+http://<IP-deines-Home-Assistant>:8064/ha64.prg
+```
+
+Die genaue Adresse steht unten rechts auf der Einrichtungsseite. Dort kannst du `ha64.prg` auch herunterladen,
+um sie auf Diskette oder SD2IEC zu kopieren. Die Adresse deines Home Assistant ist im Programm schon eingetragen.
+
+| Taste | Funktion |
+|---|---|
+| Leertaste oder F1 | nächste Seite |
+| 1–8 | Schalter des Bausteins „Schalter“ auf der aktuellen Seite |
+| R | sofort neu laden |
+| Q | beenden |
+
+Oben rechts blinkt beim Laden kurz ein `*`. Ein rotes `x` heißt: keine Antwort. HA64 versucht es dann von selbst
+weiter.
+
+## Sicherheit
+
+Das WiC64 kann sich bei Home Assistant nicht anmelden. Deshalb beantwortet HA64 auf Port 8064 Anfragen ohne
+Passwort. Daraus folgt:
+
+- **Schalten vom C64 ist standardmäßig aus.** Du schaltest es oben auf der Einrichtungsseite ein. Dann kann jeder
+  in deinem Heimnetz die Schalter bedienen, die du auf deine Seiten gelegt hast, sonst nichts.
+- Was auf deinen Seiten steht, kann jeder im Heimnetz abrufen.
+- **Port 8064 nie ins Internet freigeben**, auch nicht über einen Tunnel.
+- Die Einrichtungsseite ist nur über Home Assistant erreichbar und braucht deine HA-Anmeldung.
+
+## Ohne App-Store
+
+Für Home Assistant **Container** oder **Core** gibt es ein Docker-Image:
+
+1. In Home Assistant ein langlebiges Zugriffstoken anlegen (Profil › Sicherheit).
+2. `docker-compose.yml` öffnen, `HA_URL` und `HA_TOKEN` eintragen.
+3. `docker compose up -d`
+4. Einrichtung im Browser auf demselben Rechner: `http://localhost:8099`
+   C64: `http://<IP-dieses-Rechners>:8064/ha64.prg`
+
+Die Einrichtungsseite hat in diesem Fall kein Passwort. Deshalb ist sie in der `docker-compose.yml` nur auf dem
+Rechner selbst erreichbar.
+
+## So funktioniert es
+
+```
+C64 + WiC64  ──HTTP GET──▶  HA64 (Port 8064)  ──REST API──▶  Home Assistant
+             ◀─ 3027 Bytes ─  zeichnet den Bildschirm
+```
+
+Der Server zeichnet den kompletten Bildschirm: 1000 Zeichen, 1000 Farben und 128 eigene Zeichen für Symbole,
+Rahmen, Balken und die große Uhr. Der C64 kopiert das nur noch in den Speicher. Deshalb braucht das Programm auf
+dem C64 weniger als 1 KB und muss für neue Bausteine nicht geändert werden.
+
+- `ha64/` – die App für Home Assistant (Python ohne Zusatzpakete, Einrichtungsseite in `app/web/`)
+- `client/` – das C64-Programm in 6502-Assembler, siehe [client/README.md](client/README.md)
+- `tools/demo.py` – zeichnet die Vorschaubilder oben
+
+Eigene Bausteine: in `ha64/app/render.py` einen Eintrag in `BLOCKS` und eine Zeichenfunktion in `DRAW` anlegen.
+Die Einrichtungsseite übernimmt ihn automatisch.
+
+## Mitmachen
+
+Fehler und Ideen gern als [Issue](https://github.com/atomlabor/ha64/issues). Fotos von HA64 auf echten C64 sind
+besonders willkommen.
+
+## Danke
+
+- [WiC64-Team](https://github.com/WiC64-Team/wic64-library) für das WiC64 und die Protokollbeschreibung
+- [py65](https://github.com/mnaberez/py65) für die 6502-Opcode-Tabelle
+
+Alle Symbole und Schriften auf dem C64-Bildschirm sind für HA64 neu gezeichnet. Die Buchstaben stammen zur Laufzeit
+aus dem Zeichen-ROM deines eigenen C64.
+
+## Lizenz
+
+MIT – siehe [LICENSE](LICENSE). Ein Projekt von [Atomlabor](https://github.com/atomlabor).
+Wenn dir HA64 gefällt: [Ko-fi](https://ko-fi.com/atomlabor).

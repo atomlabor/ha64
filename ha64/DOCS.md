@@ -1,0 +1,32 @@
+# HA64
+
+Home-Assistant-Dashboard für den Commodore 64 mit dem WLAN-Modul WiC64.
+
+## Einrichten
+
+1. App starten und in der Seitenleiste **HA64** öffnen.
+2. Beim ersten Start legt HA64 schon eine Seite aus deinen Entitäten an.
+3. Bausteine von rechts in die Seite ziehen, Entitäten von links in die Plätze ziehen.
+   Auf dem Handy: Entität antippen, dann den Platz antippen.
+4. **Speichern**. Die Vorschau zeigt, wie es am C64 aussieht.
+
+## Am C64
+
+Im WiC64-Menü das Programm per URL laden:
+
+    http://<IP-deines-Home-Assistant>:8064/ha64.prg
+
+Die Adresse steht auch unten rechts auf der Einrichtungsseite.
+
+| Taste | Funktion |
+|---|---|
+| Leertaste / F1 | nächste Seite |
+| 1–8 | Schalter des Bausteins „Schalter“ (wenn erlaubt) |
+| R | sofort neu laden |
+| Q | beenden |
+
+## Sicherheit
+
+Das WiC64 kann sich nicht anmelden. Deshalb hat Port 8064 kein Passwort.
+Schalten vom C64 ist darum standardmäßig aus. Wenn du es einschaltest, kann jeder in deinem Heimnetz
+die Schalter auf den Seiten bedienen. Gib Port 8064 nie ins Internet frei.
