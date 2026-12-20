@@ -57,7 +57,19 @@ crom:   lda $d800,x
         lda #$31          ; Seite 1
         sta page
 
-main:   jsr fetch
+main:   lda #0
+        sta noau
+        jsr fetch
+        lda bad           ; mit %auth fehlgeschlagen (z. B. WiC64 nicht
+        beq fok           ; eingeloggt)? Dann ohne Token nochmal, damit der
+        lda key           ; Server sagen kann, warum nicht geschaltet wird.
+        cmp #$31
+        bcc fok
+        cmp #$39
+        bcs fok
+        inc noau
+        jsr fetch
+fok:
         lda $a1
         sta last
         lda #0
@@ -123,6 +135,8 @@ cpre:   lda prefix,y
         iny
         cpy plen
         bne cpre
+        lda noau
+        bne noauth
         lda key
         cmp #$31
         bcc noauth
@@ -167,6 +181,8 @@ noauth: lda #$70          ; p
         clc
         adc #4
         sta total
+        lda #0
+        sta bad
         lda #42           ; * oben rechts = laedt
         sta $0427
         lda #1
@@ -237,7 +253,9 @@ declo:  dec remlo
         jmp rcv
 
 fail:   jsr fin
-err:    lda #24           ; rotes x oben rechts = Fehler
+err:    lda #1
+        sta bad
+        lda #24           ; rotes x oben rechts = Fehler
         sta $0427
         lda #2
         sta $d827
@@ -330,6 +348,8 @@ remhi:  .byte 0
 sizlo:  .byte 0
 sizhi:  .byte 0
 t2:     .byte 0
+bad:    .byte 0
+noau:   .byte 0
 
 ; ---- Anfrage, wird vom Server beim Download eingetragen -------
 authq:  .text "a=%auth&"

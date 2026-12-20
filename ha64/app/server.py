@@ -358,14 +358,21 @@ class App:
             with urllib.request.urlopen(req, timeout=6) as r:
                 res = json.loads(r.read().decode() or '{}')
         except urllib.error.HTTPError as e:
-            return False, 'wic64.net: zu viele Anfragen' if e.code == 429 else f'wic64.net: Fehler {e.code}'
+            try:
+                res = json.loads(e.read().decode() or '{}')
+            except Exception:
+                res = {}
+            if not res.get('reason'):
+                return False, 'wic64.net: zu viele Anfragen' if e.code == 429 else f'wic64.net: Fehler {e.code}'
         except Exception as e:
             log('wic64 verify:', e)
             return False, 'wic64.net nicht erreichbar'
         if not res.get('valid'):
             reason = {'expired': 'Login abgelaufen', 'replayed': 'Token schon benutzt',
                       'bad_signature': 'Token passt nicht zur Adresse',
-                      'unknown_user': 'unbekannter WiC64-Benutzer'}.get(res.get('reason'), 'Login ungueltig')
+                      'unknown_user': 'unbekannter WiC64-Benutzer',
+                      'rate_limited': 'wic64.net: zu viele Anfragen',
+                      'malformed': 'Token kaputt'}.get(res.get('reason'), 'Login ungueltig')
             return False, reason
         user, uid = str(res.get('username') or ''), str(res.get('userid') or '')
         allowed = [a.strip().lower() for a in (self.layout.get('auth_users') or []) if a.strip()]

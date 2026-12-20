@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.1
+- Ist das WiC64 nicht eingeloggt, fragt der C64 beim Schalten gleich nochmal ohne Token. So steht unten,
+  warum nicht geschaltet wurde, statt nur ein rotes x.
+- Alle Fehlergründe von wic64.net werden angezeigt (auch „zu viele Anfragen“, max. 60 pro Minute)
+
+
 ## 1.2.0
 - Neue Variante `ha64u.prg` für den C64 Ultimate (auch Ultimate 64 und Ultimate-II+): geht über das eingebaute
   Netz des Ultimate, ganz ohne WiC64. Download auf der Einrichtungsseite.
