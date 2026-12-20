@@ -135,6 +135,20 @@
   <section class="panel sticky">
     <h2>Bausteine</h2>
     <div id="palette" style="overflow:auto"></div>
+    <div class="c64url" id="authbox">
+      <b>Wer darf schalten?</b>
+      <label class="chk" style="margin-top:6px"><input type="radio" name="auth" value="none"> Jeder im Heimnetz</label>
+      <label class="chk"><input type="radio" name="auth" value="wic64"> Nur freigegebene WiC64-Benutzer</label>
+      <div id="authwic" style="display:none; margin-top:8px">
+        <p class="hint" style="margin-top:0">Der C64 schickt beim Schalten ein Login-Token vom WiC64 mit (Firmware 2.2.0,
+          im <a href="https://wic64.net" target="_blank" rel="noopener">WiC64-Portal</a> eingeloggt). HA64 lässt es bei wic64.net prüfen.</p>
+        <label class="hint">Freigegebene Benutzernamen (Komma getrennt)</label>
+        <input type="text" id="authUsers" placeholder="z. B. atomlabor" style="width:100%">
+        <label class="hint" style="display:block;margin-top:6px">Adresse, die der C64 aufruft (ohne Port)</label>
+        <input type="text" id="authHost" style="width:100%">
+        <div id="seen" class="hint"></div>
+      </div>
+    </div>
     <div class="c64url" id="c64url"></div>
     <div class="support">Gefällt dir HA64? Unterstütze das Projekt:<br>
       <a class="kofi" href="https://ko-fi.com/atomlabor" target="_blank" rel="noopener">☕ Ko-fi: Kaffee spendieren</a><br><br>
@@ -426,8 +440,32 @@ function renderC64Url() {
     <p class="hint">Für Diskette oder SD2IEC. Die Adresse ist im Programm schon eingetragen.</p>`;
 }
 
+function renderAuth() {
+  document.querySelectorAll('input[name=auth]').forEach(r => r.checked = (L.toggle_auth || 'none') === r.value);
+  $('authwic').style.display = L.toggle_auth === 'wic64' ? 'block' : 'none';
+  $('authbox').style.opacity = L.allow_toggle ? 1 : .5;
+  if (document.activeElement !== $('authUsers')) $('authUsers').value = (L.auth_users || []).join(', ');
+  if (document.activeElement !== $('authHost')) { $('authHost').value = L.auth_host || ''; $('authHost').placeholder = S.ip || 'IP oder Name'; }
+  renderSeen(S.seen || []);
+}
+
+function renderSeen(seen) {
+  if (!seen.length) { $('seen').innerHTML = '<p>Noch kein Schaltversuch. Drück am C64 eine Taste 1–8, dann erscheint der Benutzer hier.</p>'; return; }
+  $('seen').innerHTML = '<p style="margin:8px 0 4px">Zuletzt am C64:</p>' + seen.slice().reverse().map(x =>
+    `<div style="display:flex;gap:6px;align-items:center;margin:3px 0">
+      <span style="flex:1">${esc(x.username)} <span style="opacity:.6">${esc(x.time)}</span></span>
+      ${x.allowed || (L.auth_users || []).map(u => u.toLowerCase()).includes(String(x.username).toLowerCase())
+        ? '<span style="color:var(--ok)">freigegeben</span>'
+        : `<button data-allow="${esc(x.username)}" style="padding:2px 8px">Freigeben</button>`}
+    </div>`).join('');
+  $('seen').querySelectorAll('[data-allow]').forEach(b => b.onclick = () => {
+    L.auth_users = [...(L.auth_users || []), b.dataset.allow]; setDirty(); renderAuth();
+    toast('Freigegeben. Speichern nicht vergessen.');
+  });
+}
+
 function renderAll() {
-  renderTabs(); renderBlocks(); renderRows(); renderPalette();
+  renderTabs(); renderBlocks(); renderRows(); renderPalette(); renderAuth();
 }
 
 // ------------------------------------------------------------ preview
@@ -506,7 +544,14 @@ async function save() {
 $('search').oninput = renderEntities;
 $('domain').onchange = renderEntities;
 $('title').oninput = () => { L.title = $('title').value; setDirty(); };
-$('allowToggle').onchange = () => { L.allow_toggle = $('allowToggle').checked; setDirty(); };
+$('allowToggle').onchange = () => { L.allow_toggle = $('allowToggle').checked; setDirty(); renderAuth(); };
+document.querySelectorAll('input[name=auth]').forEach(r => r.onchange = () => { L.toggle_auth = r.value; setDirty(); renderAuth(); });
+$('authUsers').oninput = () => { L.auth_users = $('authUsers').value.split(',').map(x => x.trim()).filter(Boolean); setDirty(); };
+$('authHost').oninput = () => { L.auth_host = $('authHost').value.trim(); setDirty(); };
+setInterval(async () => {
+  if (document.hidden || L?.toggle_auth !== 'wic64') return;
+  try { const j = await (await fetch('api/seen')).json(); S.seen = j.seen; renderSeen(j.seen); } catch (e) {}
+}, 5000);
 $('save').onclick = save;
 $('blocks').addEventListener('dragover', ev => {
   if (ev.dataTransfer.types.includes('text/x-block')) { ev.preventDefault(); $('blocks').classList.add('over'); }

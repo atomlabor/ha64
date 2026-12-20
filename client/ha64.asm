@@ -12,6 +12,8 @@ t1 = $fe
 buf = $c000
 chr = $3800
 size = 3027
+req = $cf00          ; Anfrage: "R", $01, Laenge, URL (hinter dem Empfangspuffer)
+url = $cf04
 scr = $0400
 col = $d800
 
@@ -109,16 +111,62 @@ quit:   lda #$15
         jmp $ffd2
 
 ; ---- eine Abfrage -------------------------------------------
-fetch:  ldx total
-        dex
+; URL zusammensetzen: <prefix> [a=%auth&] p=<seite>&k=<taste>
+; %auth nur bei den Tasten 1-8: das WiC64 (ab Firmware 2.2.0) setzt dort
+; ein Token fuer den wic64.net-Login ein. Ohne Login bleibt die Anzeige so
+; trotzdem nutzbar.
+fetch:  ldx #0
+        ldy #0
+cpre:   lda prefix,y
+        sta url,x
+        inx
+        iny
+        cpy plen
+        bne cpre
         lda key
-        sta req,x         ; letzte Stelle der URL = Taste
-        dex
-        dex
-        dex
-        dex
+        cmp #$31
+        bcc noauth
+        cmp #$39
+        bcs noauth
+        ldy #0
+cauth:  lda authq,y
+        sta url,x
+        inx
+        iny
+        cpy #8
+        bne cauth
+noauth: lda #$70          ; p
+        sta url,x
+        inx
+        lda #$3d          ; =
+        sta url,x
+        inx
         lda page
-        sta req,x         ; ...?p=N&k=T
+        sta url,x
+        inx
+        lda #$26          ; &
+        sta url,x
+        inx
+        lda #$6b          ; k
+        sta url,x
+        inx
+        lda #$3d          ; =
+        sta url,x
+        inx
+        lda key
+        sta url,x
+        inx
+        stx req+2         ; Laenge der URL
+        lda #0
+        sta req+3
+        lda #$52          ; R
+        sta req
+        lda #$01          ; HTTP GET
+        sta req+1
+        txa
+        clc
+        adc #4
+        sta total
         lda #42           ; * oben rechts = laedt
         sta $0427
         lda #1
@@ -284,8 +332,10 @@ sizhi:  .byte 0
 t2:     .byte 0
 
 ; ---- Anfrage, wird vom Server beim Download eingetragen -------
+authq:  .text "a=%auth&"
+total:  .byte 0
+; ---- Adresse des Servers, wird beim Download eingetragen -------
         .text "HA64"
-total:  .byte 4+urlend-url
-req:    .byte $52, $01, <(urlend-url), >(urlend-url)
-url:    .text "http://192.168.178.2:8064/s?p=1&k=0"
-urlend: .fill 200-(urlend-url), 0
+plen:   .byte preend-prefix
+prefix: .text "http://192.168.178.2:8064/s?"
+preend: .fill 180-(preend-prefix), 0

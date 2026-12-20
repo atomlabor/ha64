@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0
+- Schalten nur für freigegebene WiC64-Benutzer: der C64 schickt beim Tastendruck 1–8 ein `%auth`-Token mit,
+  HA64 prüft es bei wic64.net (WiC64-Firmware 2.2.0). Anzeigen funktioniert weiter ohne Login.
+- Einrichtungsseite zeigt, wer zuletzt am C64 schalten wollte, mit „Freigeben“-Knopf
+- C64-Programm baut die Abfrage jetzt selbst zusammen (neues ha64.prg nötig, kleiner als vorher)
+
+
 ## 1.0.2
 - Feld „Name am C64“: lange Entitätsnamen für den C64 kürzen
 - Kleine Werte genauer (0,01 kW statt 0,0 kW), ganze Zahlen ohne Nachkomma

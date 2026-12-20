@@ -14,7 +14,14 @@ Die Buchstaben (Codes 0–127) kopiert das Programm beim Start aus dem Zeichen-R
 
 `asm6502.py` ist ein kleiner Zwei-Pass-Assembler, der nur die Opcode-Tabelle von py65 nutzt.
 
+## Anfrage
+
+Das Programm setzt die URL bei jeder Abfrage neu zusammen:
+`<prefix>p=<seite>&k=<taste>`, bei den Tasten 1–8 zusätzlich `a=%auth&` davor. Das WiC64 (ab Firmware 2.2.0)
+ersetzt `%auth` durch ein Login-Token, das der Server bei wic64.net prüfen kann.
+
 ## Adresse
 
-Am Ende des Programms steht hinter der Kennung `HA64` die Abfrage-URL (max. 200 Zeichen).
+Am Ende des Programms steht hinter der Kennung `HA64` der Anfang der Abfrage-URL, z. B.
+`http://192.168.1.10:8064/s?` (max. 180 Zeichen, davor ein Längenbyte).
 Der Server trägt dort beim Download seine eigene Adresse ein, du musst nichts von Hand ändern.

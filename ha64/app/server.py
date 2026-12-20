@@ -8,7 +8,7 @@ Two HTTP servers in one process:
 As Home Assistant app it talks to HA through the Supervisor, no token needed.
 Standalone: set HA_URL and HA_TOKEN (long-lived access token).
 """
-import base64, copy, datetime, json, os, threading, time, urllib.parse, urllib.request
+import base64, copy, datetime, json, os, threading, time, urllib.error, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import render
@@ -20,6 +20,7 @@ PORT = int(os.environ.get('PORT', '8064'))
 SETUP_PORT = int(os.environ.get('SETUP_PORT', '8099'))
 SUPERVISED = bool(os.environ.get('SUPERVISOR_TOKEN'))
 INGRESS_IP = '172.30.32.2'
+VERIFY_URL = os.environ.get('WIC64_VERIFY_URL', 'https://wic64.net/api/auth/v1/verify/')
 
 
 def log(*a):
@@ -176,7 +177,11 @@ def default_layout(states):
 def clean_layout(lay):
     """Accept only known structure from the setup page."""
     out = {'version': 1, 'title': str(lay.get('title', 'HA64'))[:24],
-           'allow_toggle': bool(lay.get('allow_toggle')), 'pages': []}
+           'allow_toggle': bool(lay.get('allow_toggle')),
+           'toggle_auth': 'wic64' if lay.get('toggle_auth') == 'wic64' else 'none',
+           'auth_users': [str(u).strip()[:40] for u in (lay.get('auth_users') or []) if str(u).strip()][:20],
+           'auth_host': str(lay.get('auth_host') or '').strip()[:100],
+           'pages': []}
     for p in (lay.get('pages') or [])[:9]:
         blocks = []
         for b in (p.get('blocks') or []):
@@ -201,6 +206,7 @@ class App:
     def __init__(self):
         self.ha = HA()
         self.cache = {}
+        self.seen = []
         self.lock = threading.Lock()
         self.tz = None
         try:
@@ -225,8 +231,7 @@ class App:
         except (OSError, ValueError):
             pass
         try:
-            lay = default_layout(self.ha.states())
-            self.save_layout(lay)
+            lay = self.save_layout(default_layout(self.ha.states()))
             log('created a first layout from your entities')
             return lay
         except Exception as e:
@@ -275,7 +280,7 @@ class App:
 
         return render.Ctx(states, now, forecast, events, todo, history)
 
-    def screen(self, page, key, layout=None):
+    def screen(self, page, key, layout=None, assertion=None):
         lay = layout or self.layout
         now = self.now()
         msg = ''
@@ -286,10 +291,18 @@ class App:
                 ents = render.toggle_entities(pages[page - 1])
                 idx = int(key) - 1
                 if idx < len(ents) and ents[idx]:
-                    self.ha.toggle(ents[idx])
-                    st = self.ha.states().get(ents[idx], {})
-                    msg = f"{st.get('attributes', {}).get('friendly_name', ents[idx])} geschaltet"
-                    time.sleep(0.6)
+                    who, ok = '', True
+                    if lay.get('toggle_auth') == 'wic64':
+                        ok, who = self.check_wic64(assertion)
+                    if ok:
+                        self.ha.toggle(ents[idx])
+                        st = self.ha.states().get(ents[idx], {})
+                        msg = f"{st.get('attributes', {}).get('friendly_name', ents[idx])} geschaltet"
+                        if who:
+                            msg += f' ({who})'
+                        time.sleep(0.6)
+                    else:
+                        msg = who
             states = self.ha.states()
             return render.render_page(lay, page, self.ctx(states, now), msg)
         except Exception as e:
@@ -297,15 +310,51 @@ class App:
             return render.render_page(lay, page, render.Ctx({}, now), error=str(e))
 
     def client_prg(self, host):
-        url = f'http://{host}/s?p=1&k=0'.encode('ascii')
-        if len(url) > 200:
-            raise ValueError('URL zu lang')
+        prefix = f'http://{host}/s?'.encode('ascii')
+        if len(prefix) > 180:
+            raise ValueError('Adresse zu lang')
         d = bytearray(self.prg)
-        m = d.find(b'HA64')
-        d[m + 4] = 4 + len(url)
-        d[m + 7], d[m + 8] = len(url) & 255, len(url) >> 8
-        d[m + 9:m + 9 + 200] = url + bytes(200 - len(url))
+        m = d.rfind(b'HA64')
+        d[m + 4] = len(prefix)
+        d[m + 5:m + 5 + 180] = prefix + bytes(180 - len(prefix))
         return bytes(d)
+
+    def auth_host(self):
+        """Host the WiC64 assertion is bound to: the address the C64 program connects to."""
+        h = (self.layout.get('auth_host') or self.ip or '').strip().lower()
+        return h.split(':')[0]
+
+    def check_wic64(self, assertion):
+        """Verify a %auth assertion at wic64.net. Returns (ok, message)."""
+        if not assertion or '%' in assertion:
+            return False, 'Nur mit WiC64-Login (ab FW 2.2.0)'
+        host = self.auth_host()
+        if not host:
+            return False, 'HA64 kennt seine Adresse nicht'
+        q = urllib.parse.urlencode({'assertion': assertion[:64], 'host': host})
+        try:
+            req = urllib.request.Request(f'{VERIFY_URL}?{q}',
+                                         headers={'User-Agent': 'HA64 (github.com/atomlabor/ha64)'})
+            with urllib.request.urlopen(req, timeout=6) as r:
+                res = json.loads(r.read().decode() or '{}')
+        except urllib.error.HTTPError as e:
+            return False, 'wic64.net: zu viele Anfragen' if e.code == 429 else f'wic64.net: Fehler {e.code}'
+        except Exception as e:
+            log('wic64 verify:', e)
+            return False, 'wic64.net nicht erreichbar'
+        if not res.get('valid'):
+            reason = {'expired': 'Login abgelaufen', 'replayed': 'Token schon benutzt',
+                      'bad_signature': 'Token passt nicht zur Adresse',
+                      'unknown_user': 'unbekannter WiC64-Benutzer'}.get(res.get('reason'), 'Login ungueltig')
+            return False, reason
+        user, uid = str(res.get('username') or ''), str(res.get('userid') or '')
+        allowed = [a.strip().lower() for a in (self.layout.get('auth_users') or []) if a.strip()]
+        ok = user.lower() in allowed or uid in allowed
+        with self.lock:
+            self.seen = [x for x in self.seen if x['username'] != user][-9:]
+            self.seen.append({'username': user, 'userid': uid, 'allowed': ok,
+                              'time': self.now().strftime('%d.%m. %H:%M')})
+        return ok, (user if ok else f'{user} ist nicht freigegeben')
 
     def entities(self):
         out = []
@@ -347,7 +396,9 @@ class C64Handler(Base):
             q = urllib.parse.parse_qs(u.query)
             page = q.get('p', ['1'])[0][:1]
             key = q.get('k', ['0'])[0][:1]
-            self.reply(APP.screen(int(page) if page.isdigit() else 1, key), 'application/octet-stream')
+            assertion = q.get('a', [''])[0]
+            self.reply(APP.screen(int(page) if page.isdigit() else 1, key, assertion=assertion),
+                       'application/octet-stream')
         elif u.path in ('/ha64.prg', '/ha64'):
             host = self.headers.get('Host') or f'{APP.ip}:{APP.port}'
             self.reply(APP.client_prg(host), 'application/octet-stream',
@@ -378,7 +429,10 @@ class SetupHandler(Base):
             except Exception as e:
                 ents, err = [], str(e)
             self.json({'layout': APP.layout, 'blocks': render.block_defs(), 'entities': ents,
-                       'max_rows': render.CONTENT_ROWS, 'ip': APP.ip, 'port': APP.port, 'error': err})
+                       'max_rows': render.CONTENT_ROWS, 'ip': APP.ip, 'port': APP.port, 'error': err,
+                       'seen': APP.seen, 'auth_host': APP.auth_host()})
+        elif u.path == '/api/seen':
+            self.json({'seen': APP.seen, 'auth_host': APP.auth_host()})
         elif u.path == '/api/prg':
             q = urllib.parse.parse_qs(u.query)
             host = q.get('host', [f'{APP.ip}:{APP.port}'])[0]

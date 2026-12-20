@@ -96,8 +96,14 @@ weiter.
 Das WiC64 kann sich bei Home Assistant nicht anmelden. Deshalb beantwortet HA64 auf Port 8064 Anfragen ohne
 Passwort. Daraus folgt:
 
-- **Schalten vom C64 ist standardmäßig aus.** Du schaltest es oben auf der Einrichtungsseite ein. Dann kann jeder
-  in deinem Heimnetz die Schalter bedienen, die du auf deine Seiten gelegt hast, sonst nichts.
+- **Schalten vom C64 ist standardmäßig aus.** Du schaltest es oben auf der Einrichtungsseite ein.
+- **Mit WiC64-Login (empfohlen):** Unter „Wer darf schalten?“ stellst du „Nur freigegebene WiC64-Benutzer“ ein.
+  Dann schickt der C64 bei jedem Tastendruck 1–8 ein Login-Token seines WiC64 mit, und HA64 lässt es bei wic64.net
+  prüfen. Schalten darf nur, wer in der Liste steht. Nach dem ersten Tastendruck erscheint der Benutzer auf der
+  Einrichtungsseite und lässt sich mit einem Klick freigeben. Voraussetzung: WiC64-Firmware 2.2.0 oder neuer und
+  im [WiC64-Portal](https://wic64.net) eingeloggt (nach dem Flashen einmal neu einloggen). Fürs reine Anzeigen braucht
+  es keinen Login, das Token wird nur beim Schalten angehängt.
+- **Ohne Login** kann jeder in deinem Heimnetz die Schalter bedienen, die du auf deine Seiten gelegt hast, sonst nichts.
 - Was auf deinen Seiten steht, kann jeder im Heimnetz abrufen.
 - **Port 8064 nie ins Internet freigeben**, auch nicht über einen Tunnel.
 - Die Einrichtungsseite ist nur über Home Assistant erreichbar und braucht deine HA-Anmeldung.
@@ -141,7 +147,8 @@ besonders willkommen.
 
 ## Danke
 
-- [WiC64-Team](https://github.com/WiC64-Team/wic64-library) für das WiC64 und die Protokollbeschreibung
+- [WiC64-Team](https://github.com/WiC64-Team/wic64-library) für das WiC64, die Protokollbeschreibung und die
+  [Benutzer-Anmeldung](https://github.com/WiC64-Team/wic64-library#user-authentication) mit `%auth`
 - [py65](https://github.com/mnaberez/py65) für die 6502-Opcode-Tabelle
 
 Alle Symbole und Schriften auf dem C64-Bildschirm sind für HA64 neu gezeichnet. Die Buchstaben stammen zur Laufzeit

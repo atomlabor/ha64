@@ -29,8 +29,12 @@ Die Adresse steht auch unten rechts auf der Einrichtungsseite.
 ## Sicherheit
 
 Das WiC64 kann sich nicht anmelden. Deshalb hat Port 8064 kein Passwort.
-Schalten vom C64 ist darum standardmäßig aus. Wenn du es einschaltest, kann jeder in deinem Heimnetz
-die Schalter auf den Seiten bedienen. Gib Port 8064 nie ins Internet frei.
+Schalten vom C64 ist darum standardmäßig aus.
+
+Empfohlen: Stell unter „Wer darf schalten?“ **Nur freigegebene WiC64-Benutzer** ein. Dann prüft HA64 bei jedem
+Tastendruck 1–8 das Login-Token des WiC64 bei wic64.net (Firmware 2.2.0, im WiC64-Portal eingeloggt).
+Ohne diese Einstellung kann jeder in deinem Heimnetz die Schalter auf den Seiten bedienen.
+Gib Port 8064 nie ins Internet frei.
 
 ## Unterstützen
 
