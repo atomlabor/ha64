@@ -21,7 +21,8 @@ So sieht es auf einem echten C64 aus (Termine unkenntlich gemacht):
 
 ## Was du brauchst
 
-- einen Commodore 64 (oder C128 im C64-Modus) mit **WiC64** am Userport
+- einen Commodore 64 (oder C128 im C64-Modus) mit **WiC64** am Userport, **oder** einen **C64 Ultimate**
+  (auch Ultimate 64 oder Ultimate-II+) ohne WiC64, siehe [C64 Ultimate](#c64-ultimate-ohne-wic64)
 - **Home Assistant OS** oder **Supervised** (für Container/Core siehe [Ohne App-Store](#ohne-app-store))
 
 ## Installation
@@ -91,6 +92,23 @@ um sie auf Diskette oder SD2IEC zu kopieren. Die Adresse deines Home Assistant i
 Oben rechts blinkt beim Laden kurz ein `*`. Ein rotes `x` heißt: keine Antwort. HA64 versucht es dann von selbst
 weiter.
 
+### C64 Ultimate ohne WiC64
+
+Der C64 Ultimate hat Netzwerk eingebaut. Dafür gibt es eine eigene Variante des Programms, `ha64u.prg`. Sie geht über
+das Command Interface des Ultimate ins Netz und braucht kein WiC64. Sie läuft auch auf dem Ultimate 64 und dem
+Ultimate-II+ (mit Netzwerk).
+
+1. Im Ultimate-Menü (F2) die Einstellung **Command Interface** einschalten.
+2. `ha64u.prg` auf der Einrichtungsseite herunterladen und auf die SD-Karte oder den USB-Stick des Ultimate kopieren,
+   oder direkt vom Server laden: `http://<IP-deines-Home-Assistant>:8064/ha64u.prg`
+3. Im Dateibrowser des Ultimate starten.
+
+Anzeige und Tasten sind gleich. Fehlt das Command Interface, sagt das Programm beim Start Bescheid.
+Den WiC64-Login gibt es am Ultimate nicht. Steht „Wer darf schalten?“ auf WiC64-Benutzer, zeigt der Ultimate nur an.
+Wer am Ultimate schalten will, stellt „Jeder im Heimnetz“ ein.
+
+Ein WiC64 am Userport des Ultimate funktioniert natürlich auch, dann einfach `ha64.prg` nehmen.
+
 ## Sicherheit
 
 Das WiC64 kann sich bei Home Assistant nicht anmelden. Deshalb beantwortet HA64 auf Port 8064 Anfragen ohne
@@ -125,17 +143,18 @@ Rechner selbst erreichbar.
 ## So funktioniert es
 
 ```
-C64 + WiC64  ──HTTP GET──▶  HA64 (Port 8064)  ──REST API──▶  Home Assistant
-             ◀─ 3027 Bytes ─  zeichnet den Bildschirm
+C64 + WiC64     ──HTTP GET──▶  HA64 (Port 8064)  ──REST API──▶  Home Assistant
+C64 Ultimate    ◀─ 3027 Bytes ─  zeichnet den Bildschirm
 ```
 
 Der Server zeichnet den kompletten Bildschirm: 1000 Zeichen, 1000 Farben und 128 eigene Zeichen für Symbole,
 Rahmen, Balken und die große Uhr. Der C64 kopiert das nur noch in den Speicher. Deshalb braucht das Programm auf
-dem C64 weniger als 1 KB und muss für neue Bausteine nicht geändert werden.
+dem C64 weniger als 1,5 KB und muss für neue Bausteine nicht geändert werden.
 
 - `ha64/` – die App für Home Assistant (Python ohne Zusatzpakete, Einrichtungsseite in `app/web/`)
 - `client/` – das C64-Programm in 6502-Assembler, siehe [client/README.md](client/README.md)
 - `tools/demo.py` – zeichnet die Vorschaubilder oben
+- `tools/sim_ultimate.py` – testet `ha64u.prg` in einem 6502-Simulator gegen ein nachgebautes Command Interface
 
 Eigene Bausteine: in `ha64/app/render.py` einen Eintrag in `BLOCKS` und eine Zeichenfunktion in `DRAW` anlegen.
 Die Einrichtungsseite übernimmt ihn automatisch.
@@ -147,6 +166,8 @@ besonders willkommen.
 
 ## Danke
 
+- [Gideon Zweijtzer](https://github.com/GideonZ/1541ultimate) für die Ultimate-Firmware und die Beschreibung des
+  Command Interface
 - [WiC64-Team](https://github.com/WiC64-Team/wic64-library) für das WiC64, die Protokollbeschreibung und die
   [Benutzer-Anmeldung](https://github.com/WiC64-Team/wic64-library#user-authentication) mit `%auth`
 - [py65](https://github.com/mnaberez/py65) für die 6502-Opcode-Tabelle

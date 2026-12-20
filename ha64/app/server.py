@@ -2,7 +2,7 @@
 """HA64 - Home Assistant dashboard for the Commodore 64 with WiC64.
 
 Two HTTP servers in one process:
-  C64 port   (PORT, default 8064)       GET /ha64.prg, GET /s?p=<page>&k=<key>
+  C64 port   (PORT, default 8064)       GET /ha64.prg, /ha64u.prg, GET /s?p=<page>&k=<key>
   setup port (SETUP_PORT, default 8099) drag & drop setup page (HA ingress)
 
 As Home Assistant app it talks to HA through the Supervisor, no token needed.
@@ -216,6 +216,8 @@ class App:
             log('time zone fallback:', e)
         with open(os.path.join(HERE, 'ha64.prg'), 'rb') as f:
             self.prg = f.read()
+        with open(os.path.join(HERE, 'ha64u.prg'), 'rb') as f:
+            self.prg_u = f.read()
         os.makedirs(DATA, exist_ok=True)
         self.layout = self.load_layout()
         self.ip = self.ha.lan_ip()
@@ -280,7 +282,7 @@ class App:
 
         return render.Ctx(states, now, forecast, events, todo, history)
 
-    def screen(self, page, key, layout=None, assertion=None):
+    def screen(self, page, key, layout=None, assertion=None, ultimate=False):
         lay = layout or self.layout
         now = self.now()
         msg = ''
@@ -293,7 +295,10 @@ class App:
                 if idx < len(ents) and ents[idx]:
                     who, ok = '', True
                     if lay.get('toggle_auth') == 'wic64':
-                        ok, who = self.check_wic64(assertion)
+                        if ultimate:
+                            ok, who = False, 'Am Ultimate ohne WiC64 kein Login'
+                        else:
+                            ok, who = self.check_wic64(assertion)
                     if ok:
                         self.ha.toggle(ents[idx])
                         st = self.ha.states().get(ents[idx], {})
@@ -317,6 +322,21 @@ class App:
         m = d.rfind(b'HA64')
         d[m + 4] = len(prefix)
         d[m + 5:m + 5 + 180] = prefix + bytes(180 - len(prefix))
+        return bytes(d)
+
+    def client_prg_u(self, host):
+        """Ultimate variant: host name and TCP port are patched in separately."""
+        name, _, port = host.rpartition(':') if ':' in host else (host, '', str(self.port or PORT))
+        name = name.encode('ascii')
+        if not name or len(name) > 48:
+            raise ValueError('Adresse zu lang')
+        d = bytearray(self.prg_u)
+        m = d.rfind(b'HA6U')
+        p = int(port)
+        d[m + 4] = p & 255
+        d[m + 5] = p >> 8
+        d[m + 6] = len(name)
+        d[m + 7:m + 7 + 48] = name + bytes(48 - len(name))
         return bytes(d)
 
     def auth_host(self):
@@ -397,12 +417,16 @@ class C64Handler(Base):
             page = q.get('p', ['1'])[0][:1]
             key = q.get('k', ['0'])[0][:1]
             assertion = q.get('a', [''])[0]
-            self.reply(APP.screen(int(page) if page.isdigit() else 1, key, assertion=assertion),
-                       'application/octet-stream')
+            self.reply(APP.screen(int(page) if page.isdigit() else 1, key, assertion=assertion,
+                                  ultimate='u' in q), 'application/octet-stream')
         elif u.path in ('/ha64.prg', '/ha64'):
             host = self.headers.get('Host') or f'{APP.ip}:{APP.port}'
             self.reply(APP.client_prg(host), 'application/octet-stream',
                        extra={'Content-Disposition': 'attachment; filename="ha64.prg"'})
+        elif u.path in ('/ha64u.prg', '/ha64u'):
+            host = self.headers.get('Host') or f'{APP.ip}:{APP.port}'
+            self.reply(APP.client_prg_u(host), 'application/octet-stream',
+                       extra={'Content-Disposition': 'attachment; filename="ha64u.prg"'})
         else:
             host = self.headers.get('Host', f'IP:{PORT}')
             self.reply(f'HA64 laeuft.\nC64-Programm: http://{host}/ha64.prg\n', 'text/plain; charset=utf-8')
@@ -433,11 +457,15 @@ class SetupHandler(Base):
                        'seen': APP.seen, 'auth_host': APP.auth_host()})
         elif u.path == '/api/seen':
             self.json({'seen': APP.seen, 'auth_host': APP.auth_host()})
-        elif u.path == '/api/prg':
+        elif u.path in ('/api/prg', '/api/prgu'):
             q = urllib.parse.parse_qs(u.query)
             host = q.get('host', [f'{APP.ip}:{APP.port}'])[0]
-            self.reply(APP.client_prg(host), 'application/octet-stream',
-                       extra={'Content-Disposition': 'attachment; filename="ha64.prg"'})
+            if u.path == '/api/prgu':
+                self.reply(APP.client_prg_u(host), 'application/octet-stream',
+                           extra={'Content-Disposition': 'attachment; filename="ha64u.prg"'})
+            else:
+                self.reply(APP.client_prg(host), 'application/octet-stream',
+                           extra={'Content-Disposition': 'attachment; filename="ha64.prg"'})
         else:
             self.reply('not found', 'text/plain', 404)
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0
+- Neue Variante `ha64u.prg` für den C64 Ultimate (auch Ultimate 64 und Ultimate-II+): geht über das eingebaute
+  Netz des Ultimate, ganz ohne WiC64. Download auf der Einrichtungsseite.
+
+
 ## 1.1.0
 - Schalten nur für freigegebene WiC64-Benutzer: der C64 schickt beim Tastendruck 1–8 ein `%auth`-Token mit,
   HA64 prüft es bei wic64.net (WiC64-Firmware 2.2.0). Anzeigen funktioniert weiter ohne Login.

@@ -428,7 +428,8 @@ function renderPalette() {
 function renderC64Url() {
   if (!S.ip) {
     $('c64url').innerHTML = `<b>Am C64 laden</b><br>Im WiC64-Menü öffnen:<br>
-      <code>http://IP-dieses-Servers:${S.port}/ha64.prg</code>
+      <code>http://IP-dieses-Servers:${S.port}/ha64.prg</code><br>
+      C64 Ultimate ohne WiC64: <code>/ha64u.prg</code>
       <p class="hint">Die eigene IP-Adresse ist unbekannt. Trage sie als PUBLIC_HOST in der docker-compose.yml ein,
       dann gibt es hier auch den Download für Diskette oder SD2IEC.</p>`;
     return;
@@ -437,7 +438,11 @@ function renderC64Url() {
   $('c64url').innerHTML = `<b>Am C64 laden</b><br>Im WiC64-Menü diese Adresse öffnen:<br>
     <code>http://${esc(host)}/ha64.prg</code><br><br>
     <a class="btn" href="api/prg">ha64.prg herunterladen</a>
-    <p class="hint">Für Diskette oder SD2IEC. Die Adresse ist im Programm schon eingetragen.</p>`;
+    <p class="hint">Für Diskette oder SD2IEC. Die Adresse ist im Programm schon eingetragen.</p>
+    <b>C64 Ultimate ohne WiC64</b><br>
+    <a class="btn" href="api/prgu">ha64u.prg herunterladen</a>
+    <p class="hint">Für C64 Ultimate, Ultimate 64 und Ultimate-II+. Geht über das eingebaute Netz des Ultimate.
+    Im Ultimate-Menü muss „Command Interface“ eingeschaltet sein. Schalten mit WiC64-Login geht damit nicht.</p>`;
 }
 
 function renderAuth() {

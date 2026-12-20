@@ -20,6 +20,27 @@ Das Programm setzt die URL bei jeder Abfrage neu zusammen:
 `<prefix>p=<seite>&k=<taste>`, bei den Tasten 1–8 zusätzlich `a=%auth&` davor. Das WiC64 (ab Firmware 2.2.0)
 ersetzt `%auth` durch ein Login-Token, das der Server bei wic64.net prüfen kann.
 
+## C64 Ultimate: ha64u.asm
+
+`ha64u.asm` ist dieselbe Anzeige für C64 Ultimate, Ultimate 64 und Ultimate-II+ ohne WiC64. Es nutzt das
+[Ultimate Command Interface](https://github.com/GideonZ/1541ultimate/tree/master/doc) (`$DF1C`–`$DF1F`),
+Ziel 3 = Netzwerk:
+
+1. `03 07 <port lo> <port hi> <host>` öffnet eine TCP-Verbindung, Antwort: Socket-Nummer
+2. `03 11 <socket> GET /s?p=1&k=0&u=1 HTTP/1.0` (plus Leerzeile) schickt die Anfrage
+3. `03 10 <socket> <800 lo> <800 hi>` liest in Stücken, bis der Status `01` meldet (Server hat geschlossen).
+   Status `02` heißt „noch nichts da“, dann fragt das Programm kurz darauf nochmal.
+4. Der HTTP-Kopf wird übersprungen, der Rest muss genau 3027 Bytes lang sein.
+
+`u=1` sagt dem Server, dass die Anfrage von einem Ultimate kommt. Ein WiC64-Login ist damit nicht möglich.
+Hinter der Kennung `HA6U` stehen Port (2 Bytes), Länge und Hostname (max. 48 Zeichen), die der Server beim Download
+einträgt.
+
+Test ohne Hardware:
+
+    python3 asm6502.py ha64u.asm ha64u.prg > labels_u.txt
+    python3 ../tools/sim_ultimate.py ha64u.prg labels_u.txt
+
 ## Adresse
 
 Am Ende des Programms steht hinter der Kennung `HA64` der Anfang der Abfrage-URL, z. B.

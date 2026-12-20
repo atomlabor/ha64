@@ -4,3 +4,4 @@ __pycache__/
 data/
 ha64/app/data/
 node_modules/
+labels*.txt

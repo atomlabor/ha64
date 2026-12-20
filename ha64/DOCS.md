@@ -19,6 +19,10 @@ Im WiC64-Menü das Programm per URL laden:
 
 Die Adresse steht auch unten rechts auf der Einrichtungsseite.
 
+**C64 Ultimate ohne WiC64:** `ha64u.prg` nehmen (Download auf der Einrichtungsseite oder
+`http://<IP>:8064/ha64u.prg`). Im Ultimate-Menü (F2) muss „Command Interface“ eingeschaltet sein.
+Schalten mit WiC64-Login geht am Ultimate nicht.
+
 | Taste | Funktion |
 |---|---|
 | Leertaste / F1 | nächste Seite |
