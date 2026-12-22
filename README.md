@@ -49,14 +49,17 @@ So sieht es auf einem echten C64 aus (Termine unkenntlich gemacht):
 - **Entitäten** von links in die Plätze eines Bausteins ziehen. Auf dem Handy: Entität antippen, dann den Platz
   antippen.
 - Reihenfolge mit ⠿ verschieben oder mit ↑ ↓
-- Jeder Baustein außer dem ersten bekommt eine Überschrift, die du ändern kannst
+- Jeder Baustein außer dem ersten bekommt eine Überschrift, die du ändern kannst. Ist Platz, bekommt auch der erste eine
+  (außer der Uhr)
 - Lange Namen kürzt du mit dem Feld „Name am C64“ unter der Entität (bei Messwerten, Personen, Zuständen, Schaltern, Verlauf und Textzeile). Mit „ohne Namen“ zeigt der C64 nur den Wert
 - Unter jedem Baustein stellst du „Abstand davor“ (bis 3 Leerzeilen) und „Trennlinie“ (mit Überschrift oder keine) ein
 - Weitere Seiten mit **+ Seite** (bis zu 9). Mit **←** **→** verschiebst du die offene Seite, **Seite kopieren**
   verdoppelt sie
 - Die Vorschau zeigt sofort, wie es am C64 aussieht. **Speichern** nicht vergessen.
 
-Eine Seite hat 23 Zeilen. Zwischen zwei Bausteinen steht eine Zeile mit der Überschrift.
+Eine Seite hat 23 Zeilen. Zwischen zwei Bausteinen steht eine Zeile mit der Überschrift. Die Tabelle zeigt, was ein
+Baustein mindestens braucht. Freie Zeilen verteilt HA64 selbst als Abstand. Schalter, Terminliste, Messwerte,
+Einkaufsliste und Verlauf werden dann auch größer.
 
 | Baustein | Zeilen | Inhalt |
 |---|---|---|
@@ -70,7 +73,7 @@ Eine Seite hat 23 Zeilen. Zwischen zwei Bausteinen steht eine Zeile mit der Übe
 | Wettervorhersage | 3 | vier Tage mit Symbol, Höchst- und Tiefstwert, Regenwahrscheinlichkeit |
 | Schalter | 4 | bis zu acht Lichter, Schalter, Rollos, Skripte oder Szenen |
 | Verlauf 24 h | 4 | Balkendiagramm eines Messwerts über 24 Stunden |
-| Einkaufsliste | 3 | bis zu sechs offene Einträge einer To-do-Liste |
+| Einkaufsliste | 3 | offene Einträge einer To-do-Liste, sechs bis vierzehn je nach Platz |
 | Textzeile | 1 | Name und Zustand einer beliebigen Entität |
 
 ## Am C64

@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.6.0
+
+Mehr Platz auf dem C64-Bildschirm:
+
+- Freie Zeilen verteilt HA64 jetzt selbst: Leerzeilen zwischen den Abschnitten und unter den Überschriften, Schalter,
+  Terminliste und Balken stehen luftiger. Auch der erste Baustein bekommt eine Überschrift, wenn Platz ist.
+- Die Einkaufsliste zeigt mehr Einträge (bis 14), das 24-h-Diagramm wird höher und der Name daneben passt ganz hin.
+- „Abstand davor“ und „Trennlinie“ gelten weiter. Volle Seiten bleiben so kompakt wie bisher.
+- Vorhersage: Regenwahrscheinlichkeit und Tiefstwert kleben nicht mehr zusammen.
+- Behoben: „keine Termine …“ lief über den rechten Rahmen hinaus.
+
+Nur die App aktualisieren, die C64-Programme bleiben gleich.
+
 ## 1.5.0
 
 - `ha64u.prg` (C64 Ultimate): Die Serveradresse lässt sich jetzt am C64 eingeben. Die Eingabe erscheint, wenn der

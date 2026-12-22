@@ -467,7 +467,8 @@ function addBlock(type, at) {
 
 function renderRows() {
   const used = rowsUsed(L.pages[page]);
-  $('rowsText').textContent = `${used} von ${S.max_rows} Zeilen belegt`;
+  $('rowsText').textContent = `${used} von ${S.max_rows} Zeilen belegt`
+    + (used && used < S.max_rows ? ' · den Rest verteilt HA64 selbst' : '');
   $('rowsBar').style.width = Math.min(100, used / S.max_rows * 100) + '%';
   $('rowsBar').classList.toggle('full', used >= S.max_rows - 1);
 }

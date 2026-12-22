@@ -1,8 +1,10 @@
 """HA64 page renderer: a page is a list of blocks stacked inside the frame.
 
-Each block type has a fixed height in screen rows and a set of slots that the
+Each block type has a minimum height in screen rows and a set of slots that the
 setup page fills with entities. Between two blocks sits a divider line that
 carries the block's label. Rows 1-23 are available (row 0 and 24 are frame).
+Rows a page leaves free are spread over it by arrange(): air between the
+sections first, then more room inside the blocks.
 """
 import datetime
 
@@ -12,6 +14,8 @@ from glyphs import (G, Screen, clean, num, fnum, fit, temp_color, WEATHER_DE,
                     BROWN, LRED, DGREY, GREY, LGREEN, LBLUE, LGREY)
 
 CONTENT_ROWS = 23
+LIST_EXTRA = 4    # most rows the shopping list grows by
+CHART_EXTRA = 12  # most rows the 24 h chart grows by
 TOGGLE_DOMAINS = ['light', 'switch', 'input_boolean', 'cover', 'fan', 'script', 'scene', 'automation']
 
 # type -> definition. 'slots': (key, label, allowed domains or None for any)
@@ -72,7 +76,7 @@ BLOCKS = {
     },
     'einkauf': {
         'name': 'Einkaufsliste', 'height': 3,
-        'help': 'Bis zu sechs offene Einträge einer To-do-Liste',
+        'help': 'Offene Einträge einer To-do-Liste, sechs bis vierzehn je nach Platz',
         'slots': [('todo', 'Liste', ['todo'])],
     },
     'zeile': {
@@ -120,6 +124,75 @@ def rows_used(page):
     return n
 
 
+def arrange(blocks, c):
+    """Spread the rows a page leaves free over its blocks.
+
+    Returns (top, plan): empty rows under the title, and per block the empty
+    rows before its line, whether it gets a line, the empty rows between line
+    and content, and the extra rows of the block itself (None: compact).
+    """
+    free = CONTENT_ROWS - sum(block_rows(b, i) for i, b in enumerate(blocks))
+    plan = [{'before': 0, 'line': has_line(b, i), 'after': 0, 'extra': None}
+            for i, b in enumerate(blocks)]
+    top = 0
+
+    def lined():
+        return [p for p in plan if p['line']]
+
+    def air(key, parts, complete=False):
+        nonlocal free
+        if complete and len(parts) > free:
+            return
+        for p in parts[:max(free, 0)]:
+            p[key] += 1
+            free -= 1
+
+    # 1. one empty row above every line: the sections stand apart
+    air('before', lined())
+    # 2. the first block gets a heading too (the clock needs none)
+    if blocks and free >= 2:
+        b = blocks[0]
+        if b['type'] != 'uhr' and b.get('label') and b.get('slots') \
+                and (b.get('options') or {}).get('line') != 'aus':
+            plan[0]['line'] = True
+            top, free = 1, free - 2
+    # 3. show more of a shopping list that would be cut off
+    for b, p in zip(blocks, plan):
+        if b['type'] == 'einkauf' and b.get('slots', {}).get('todo'):
+            items = c.todo(b['slots']['todo']) or []
+            more = max(0, min((len(items) + 1) // 2 - 3, LIST_EXTRA, free))
+            p['extra'] = more
+            free -= more
+    # 4. one empty row under the headings (all of them or none)
+    air('after', lined(), complete=True)
+    # 5. looser rows inside the blocks
+    for b, p in zip(blocks, plan):
+        need = None
+        slots = b.get('slots', {})
+        if b['type'] == 'schalter':
+            last = max((i % 4 for i in range(8) if slots.get(f't{i + 1}')), default=0)
+            need = max(0, 2 * last + 1 - BLOCKS['schalter']['height'])
+        elif b['type'] == 'termine':
+            cals = [slots[k] for k in ('c1', 'c2', 'c3') if slots.get(k)]
+            n = min(len((c.events(cals) if cals else None) or []), 4)
+            need = max(0, 2 * n - 1 - BLOCKS['termine']['height'])
+        elif b['type'] == 'sensoren':
+            need = 1
+        if need is not None and need <= free:
+            p['extra'] = need
+            free -= need
+    # 6. the chart takes what is left
+    for b, p in zip(blocks, plan):
+        if b['type'] == 'verlauf':
+            p['extra'] = max(0, min(CHART_EXTRA, free))
+            free -= p['extra']
+    # 7. air under the title, then a second row between the sections
+    if free > 0 and not top:
+        top, free = 1, free - 1
+    air('before', [p for p in lined() if p['before']], complete=True)
+    return top, plan
+
+
 class Ctx:
     """Everything a block may need. Fetchers return cached data or None."""
 
@@ -148,7 +221,7 @@ class Ctx:
 
 # ------------------------------------------------------------ block drawers
 
-def b_uhr(sc, y, slots, opts, c):
+def b_uhr(sc, y, slots, opts, c, extra=None):
     now = c.now
     sc.big(y, 2, now.strftime('%H:%M'), WHITE)
     w = c.s(slots.get('weather'))
@@ -180,7 +253,7 @@ def _sensor_look(st):
     return 'thermo', LBLUE, None, (' ' + unit) if unit else ''
 
 
-def b_sensoren(sc, y, slots, opts, c):
+def b_sensoren(sc, y, slots, opts, c, extra=None):
     for i, key in enumerate(('s1', 's2', 's3')):
         eid = slots.get(key)
         if not eid:
@@ -195,10 +268,10 @@ def b_sensoren(sc, y, slots, opts, c):
         val = f'{num(v) if unit == "°" else vfmt(v)}{unit}' if v is not None else STATE_DE.get(raw, raw)
         sc.text(y + 1, x + 3, fit(val, 9), WHITE)
         if rng and v is not None:
-            sc.bar(y + 2, x, 10, (v - rng[0]) / (rng[1] - rng[0]), col)
+            sc.bar(y + 2 + (extra or 0), x, 10, (v - rng[0]) / (rng[1] - rng[0]), col)
 
 
-def b_personen(sc, y, slots, opts, c):
+def b_personen(sc, y, slots, opts, c, extra=None):
     for i in range(4):
         eid = slots.get(f'p{i + 1}')
         if not eid:
@@ -248,7 +321,7 @@ def _state_text(st):
     return STATE_DE.get(s, s)
 
 
-def b_status(sc, y, slots, opts, c):
+def b_status(sc, y, slots, opts, c, extra=None):
     for i, key in enumerate(('a', 'b')):
         eid = slots.get(key)
         if not eid:
@@ -278,7 +351,7 @@ def b_status(sc, y, slots, opts, c):
         sc.text(y + 1, x + 3, fit(_state_text(st), 14), col if col not in (GREY, DGREY) else LGREY)
 
 
-def b_medien(sc, y, slots, opts, c):
+def b_medien(sc, y, slots, opts, c, extra=None):
     st = c.s(slots.get('player'))
     a = st.get('attributes', {})
     playing = st.get('state') == 'playing'
@@ -315,7 +388,7 @@ def _ev_when(e, now):
         return '?', '', 99
 
 
-def b_termin(sc, y, slots, opts, c):
+def b_termin(sc, y, slots, opts, c, extra=None):
     ic = opts.get('icon', 'cal')
     evs = c.events([slots.get('cal')]) if slots.get('cal') else None
     e = evs[0] if evs else None
@@ -332,27 +405,29 @@ def b_termin(sc, y, slots, opts, c):
     sc.icon(y, 2, ic, col if e else GREY)
 
 
-def b_termine(sc, y, slots, opts, c):
+def b_termine(sc, y, slots, opts, c, extra=None):
     cals = [slots.get(k) for k in ('c1', 'c2', 'c3') if slots.get(k)]
     evs = c.events(cals) if cals else None
     sc.icon(y, 2, 'cal', LRED)
     if not evs:
-        sc.text(y, 5, 'keine Termine in den naechsten Tagen' if evs is not None else '--', GREY)
+        sc.text(y, 5, 'keine Termine in naechster Zeit' if evs is not None else '--', GREY)
         return
+    step = 1 if extra is None else 2
     for i, e in enumerate(evs[:4]):
         day, tm, delta = _ev_when(e, c.now)
-        sc.text(y + i, 5, day, ORANGE if delta == 0 else WHITE)
-        sc.text(y + i, 15, tm, LBLUE)
-        sc.text(y + i, 22, fit(e.get('summary', ''), 16), LGREY)
+        row = y + i * step
+        sc.text(row, 5, day, ORANGE if delta == 0 else WHITE)
+        sc.text(row, 15, tm, LBLUE)
+        sc.text(row, 22, fit(e.get('summary', ''), 16), LGREY)
 
 
-def b_vorhersage(sc, y, slots, opts, c):
+def b_vorhersage(sc, y, slots, opts, c, extra=None):
     fc = c.forecast(slots.get('weather')) if slots.get('weather') else None
     if not fc:
         sc.text(y + 1, 2, 'keine Vorhersage' if fc is not None else '--', GREY)
         return
     for i, f in enumerate(fc[:4]):
-        x = 2 + i * 9
+        x = (2, 12, 21, 30)[i]  # the first is one wider: 'Heute'
         try:
             d = datetime.datetime.fromisoformat(f.get('datetime', '').replace('Z', '+00:00'))
             if c.now.tzinfo:
@@ -362,14 +437,14 @@ def b_vorhersage(sc, y, slots, opts, c):
             day = '--'
         icon, icol = WEATHER_ICON.get(f.get('condition'), ('cloud', GREY))
         sc.icon(y, x, icon, icol)
-        sc.text(y, x + 3, day, LBLUE)
+        sc.text(y, x + 4, day, LBLUE)
         hi, lo = fnum(f.get('temperature')), fnum(f.get('templow'))
-        sc.text(y + 1, x + 3, f'{round(hi)}°' if hi is not None else '--', YELLOW)
+        sc.text(y + 1, x + 4, f'{round(hi)}°' if hi is not None else '--', YELLOW)
         if lo is not None:
-            sc.text(y + 2, x + 3, f'{round(lo)}°', LBLUE)
+            sc.text(y + 2, x + 4, f'{round(lo)}°', LBLUE)
         rain = fnum(f.get('precipitation_probability'))
         if rain is not None and rain >= 30:
-            sc.text(y + 2, x, f'{round(rain)}%', CYAN)
+            sc.text(y + 2, x, f'{min(round(rain), 99)}%', CYAN)
 
 
 def toggle_entities(page):
@@ -382,10 +457,10 @@ def toggle_entities(page):
     return ents
 
 
-def b_schalter(sc, y, slots, opts, c):
+def b_schalter(sc, y, slots, opts, c, extra=None):
     for i in range(8):
         eid = slots.get(f't{i + 1}')
-        row, x = y + i % 4, 2 if i < 4 else 21
+        row, x = y + i % 4 * (1 if extra is None else 2), 2 if i < 4 else 21
         if not eid:
             continue
         st = c.s(eid)
@@ -403,7 +478,18 @@ def b_schalter(sc, y, slots, opts, c):
                 GREY if dead else WHITE if on else LGREY)
 
 
-def b_verlauf(sc, y, slots, opts, c):
+def _wrap(s, width, lines):
+    """Word wrap into at most `lines` lines; the last one is cut with a dot."""
+    out = []
+    for word in clean(s).split():
+        if out and (len(out[-1]) + 1 + len(word) <= width or len(out) == lines):
+            out[-1] += ' ' + word
+        else:
+            out.append(word)
+    return [fit(line, width) for line in out]
+
+
+def b_verlauf(sc, y, slots, opts, c, extra=None):
     eid = slots.get('sensor')
     vals = c.history(eid) if eid else None
     if vals is None:
@@ -414,29 +500,34 @@ def b_verlauf(sc, y, slots, opts, c):
     lo = min(nums + [0]) if nums else 0
     hi = max(nums) if nums else 1
     span = (hi - lo) or 1
+    rows = 3 + (extra or 0)  # height of the bars; the axis sits below
     for h, v in enumerate(vals):
         col = YELLOW if h == 23 else LBLUE
         if v is None:
-            sc.put(y + 2, 2 + h, 46, DGREY)
+            sc.put(y + rows - 1, 2 + h, 46, DGREY)
             continue
-        units = max(1, round((v - lo) / span * 24))
-        for r in range(3):
-            lvl = max(0, min(8, units - (2 - r) * 8))
+        units = max(1, round((v - lo) / span * rows * 8))
+        for r in range(rows):
+            lvl = max(0, min(8, units - (rows - 1 - r) * 8))
             if lvl:
                 sc.put(y + r, 2 + h, G[f'vbar{lvl}'], col)
     for k, label in ((0, '-24h'), (11, '-12h'), (20, 'jetzt')):
-        sc.text(y + 3, 2 + k, label, GREY)
+        sc.text(y + rows, 2 + k, label, GREY)
     st = c.s(eid)
-    unit = st.get('attributes', {}).get('unit_of_measurement', '') or ''
-    sc.text(y, 28, fit(c.label(opts, 'sensor', eid), 10), LBLUE)
-    sc.text(y + 1, 28, fit(f'{_state_text(st)}', 10), WHITE)
+    label = c.label(opts, 'sensor', eid)
+    tall = rows >= 8  # room beside the bars: whole name, air between the values
+    name = _wrap(label, 10, 3) if tall else [fit(label, 10)]
+    for i, line in enumerate(name):
+        sc.text(y + i, 28, line, LBLUE)
+    at = y + len(name) + (1 if tall else 0)
+    sc.text(at, 28, fit(f'{_state_text(st)}', 10), WHITE)
     if nums:
-        mx, mn = max(nums), min(nums)
-        sc.text(y + 2, 28, fit(f'max {vfmt(mx)}', 10), GREY)
-        sc.text(y + 3, 28, fit(f'min {vfmt(mn)}', 10), GREY)
+        at += 2 if tall else 1
+        sc.text(at, 28, fit(f'max {vfmt(max(nums))}', 10), GREY)
+        sc.text(at + 1, 28, fit(f'min {vfmt(min(nums))}', 10), GREY)
 
 
-def b_einkauf(sc, y, slots, opts, c):
+def b_einkauf(sc, y, slots, opts, c, extra=None):
     items = c.todo(slots.get('todo')) if slots.get('todo') else None
     sc.icon(y, 2, 'cart', LGREEN)
     if items is None:
@@ -444,16 +535,18 @@ def b_einkauf(sc, y, slots, opts, c):
     elif not items:
         sc.text(y, 5, 'alles erledigt', LGREEN)
     else:
-        shown = items if len(items) <= 6 else items[:5]  # sixth place: '+n mehr'
+        rows = 3 + (extra or 0)
+        room = rows * 2
+        shown = items if len(items) <= room else items[:room - 1]  # last place: '+n mehr'
         for i, it in enumerate(shown):
-            row, x = y + i % 3, 5 if i < 3 else 22
+            row, x = y + i % rows, 5 if i < rows else 22
             sc.put(row, x, 46, LGREEN)
             sc.text(row, x + 1, fit(it, 15), WHITE)
         if len(items) > len(shown):
-            sc.text(y + 2, 23, f'+{len(items) - len(shown)} mehr', GREY)
+            sc.text(y + rows - 1, 23, f'+{len(items) - len(shown)} mehr', GREY)
 
 
-def b_zeile(sc, y, slots, opts, c):
+def b_zeile(sc, y, slots, opts, c, extra=None):
     eid = slots.get('entity')
     if not eid:
         return
@@ -495,23 +588,30 @@ def render_page(layout, page_no, ctx, message='', error=None):
         hint.append('space weiter')
     hint.append('r neu')
     sc.frame(title, fit(message or '  '.join(hint), 34), LGREEN if message else GREY)
-    y, i = 1, 0
+    blocks, used = [], 0
     for b in page.get('blocks', []):
-        d = BLOCKS.get(b.get('type'))
-        if not d:
+        if b.get('type') not in BLOCKS:
             continue
-        if y + block_rows(b, i) > 24:
+        used += block_rows(b, len(blocks))
+        if used > CONTENT_ROWS:
             break
-        y += gap_rows(b)
-        if has_line(b, i):
+        blocks.append(b)
+    try:
+        top, plan = arrange(blocks, ctx)
+    except Exception:  # odd data: fall back to the compact layout
+        top, plan = 0, [{'before': 0, 'line': has_line(b, i), 'after': 0, 'extra': None}
+                        for i, b in enumerate(blocks)]
+    y = 1 + top
+    for b, p in zip(blocks, plan):
+        y += gap_rows(b) + p['before']
+        if p['line']:
             sc.hline(y, label=b.get('label') or '')
-            y += 1
-        i += 1
+            y += 1 + p['after']
         try:
-            DRAW[b['type']](sc, y, b.get('slots', {}), b.get('options', {}), ctx)
+            DRAW[b['type']](sc, y, b.get('slots', {}), b.get('options', {}), ctx, p['extra'])
         except Exception as e:  # a broken block must not kill the page
             sc.text(y, 2, fit(f'Fehler: {e}', 36), LRED)
-        y += d['height']
+        y += BLOCKS[b['type']]['height'] + (p['extra'] or 0)
     if not page.get('blocks'):
         sc.text(10, 3, 'Diese Seite ist noch leer.', WHITE)
         sc.text(12, 3, 'Richte sie in Home Assistant ein:', LGREY)
