@@ -40,7 +40,8 @@ Ziel 3 = Netzwerk:
 
 `u=1` sagt dem Server, dass die Anfrage von einem Ultimate kommt. Ein WiC64-Login ist damit nicht möglich.
 Hinter der Kennung `HA6U` stehen Port (2 Bytes), Länge und Hostname (max. 48 Zeichen), die der Server beim Download
-einträgt.
+einträgt. Antwortet diese Adresse nach dem Start nicht, oder mit Taste A, lässt sie sich am C64 eingeben (nur im
+RAM, `addr_menu`, Beitrag von Holger).
 
 Test ohne Hardware:
 

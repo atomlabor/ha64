@@ -89,6 +89,7 @@ um sie auf Diskette oder SD2IEC zu kopieren. Die Adresse deines Home Assistant i
 | Leertaste oder F1 | nächste Seite |
 | 1–8 | Schalter des Bausteins „Schalter“ auf der aktuellen Seite |
 | R | sofort neu laden |
+| A | Serveradresse ändern (nur `ha64u.prg` am Ultimate) |
 | Q | beenden |
 
 Oben rechts blinkt beim Laden kurz ein `*`. Ein rotes `x` heißt: keine Antwort. HA64 versucht es dann von selbst
@@ -105,7 +106,11 @@ Ultimate-II+ (mit Netzwerk).
    oder direkt vom Server laden: `http://<IP-deines-Home-Assistant>:8064/ha64u.prg`
 3. Im Dateibrowser des Ultimate starten.
 
-Anzeige und Tasten sind gleich. Fehlt das Command Interface, sagt das Programm beim Start Bescheid.
+Die Adresse deines Home Assistant trägt HA64 beim Download ein. Antwortet der Server nach dem Start nicht, fragt
+das Programm nach der Adresse (`Host` oder `Host:Port`). Mit **A** änderst du sie jederzeit. Sie gilt, bis du das
+Programm neu lädst.
+
+Anzeige und Tasten sind sonst gleich. Fehlt das Command Interface, sagt das Programm beim Start Bescheid.
 Den WiC64-Login gibt es am Ultimate nicht. Steht „Wer darf schalten?“ auf WiC64-Benutzer, zeigt der Ultimate nur an.
 Wer am Ultimate schalten will, stellt „Jeder im Heimnetz“ ein.
 
@@ -171,6 +176,7 @@ besonders willkommen.
 
 - [Gideon Zweijtzer](https://github.com/GideonZ/1541ultimate) für die Ultimate-Firmware und die Beschreibung des
   Command Interface
+- Holger für die Adresseingabe am C64 Ultimate
 - [WiC64-Team](https://github.com/WiC64-Team/wic64-library) für das WiC64, die Protokollbeschreibung und die
   [Benutzer-Anmeldung](https://github.com/WiC64-Team/wic64-library#user-authentication) mit `%auth`
 - [py65](https://github.com/mnaberez/py65) für die 6502-Opcode-Tabelle

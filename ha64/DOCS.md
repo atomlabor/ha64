@@ -23,12 +23,14 @@ Die Adresse steht auch unten rechts auf der Einrichtungsseite.
 **C64 Ultimate ohne WiC64:** `ha64u.prg` nehmen (Download auf der Einrichtungsseite oder
 `http://<IP>:8064/ha64u.prg`). Im Ultimate-Menü (F2) muss „Command Interface“ eingeschaltet sein.
 Schalten mit WiC64-Login geht am Ultimate nicht.
+Antwortet der Server nicht, fragt `ha64u.prg` nach der Adresse.
 
 | Taste | Funktion |
 |---|---|
 | Leertaste / F1 | nächste Seite |
 | 1–8 | Schalter des Bausteins „Schalter“ (wenn erlaubt) |
 | R | sofort neu laden |
+| A | Serveradresse ändern (nur `ha64u.prg`) |
 | Q | beenden |
 
 ## Sicherheit

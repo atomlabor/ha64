@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.0
+
+- `ha64u.prg` (C64 Ultimate): Die Serveradresse lässt sich jetzt am C64 eingeben. Die Eingabe erscheint, wenn der
+  Server nach dem Start nicht antwortet, oder mit **A**. **Dafür `ha64u.prg` neu laden.** Danke an Holger!
+
 ## 1.4.0
 
 Neu:
