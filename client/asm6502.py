@@ -8,10 +8,12 @@ Syntax:
   .word a,...       little-endian words
   .text "str"       raw ASCII bytes
   .fill n, val      n bytes of val
+  .include "file"   insert a file (next to the source); {lang} in the name is
+                    the language given as third argument (default de)
   mnem [operand]    #imm, zp/abs, ,x  ,y  (ind),y  (ind,x)  (ind)
 Expressions are Python expressions; <expr = low byte, >expr = high byte.
 """
-import re, sys
+import os, re, sys
 from py65.devices.mpu6502 import MPU
 
 OPS = {}
@@ -66,6 +68,15 @@ def parse_operand(op):
     if m:
         return 'ab' + m.group(2).lower(), m.group(1)
     return 'abs', op
+
+
+def read_source(path, lang='de'):
+    """The source file with its .include lines resolved."""
+    def insert(m):
+        name = m.group(1).replace('{lang}', lang)
+        return read_source(os.path.join(os.path.dirname(os.path.abspath(path)), name), lang)
+    with open(path) as f:
+        return re.sub(r'(?m)^[ \t]*\.include[ \t]+"([^"]+)".*$', insert, f.read())
 
 
 def assemble(src):
@@ -172,7 +183,7 @@ def _is_const(expr, consts):
 
 
 if __name__ == '__main__':
-    src = open(sys.argv[1]).read()
+    src = read_source(sys.argv[1], sys.argv[3] if len(sys.argv) > 3 else 'de')
     start, data, labels, _ = assemble(src)
     with open(sys.argv[2], 'wb') as f:
         f.write(bytes([start & 0xFF, start >> 8]) + data)

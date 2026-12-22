@@ -3,6 +3,7 @@ Ultimate Command Interface (network target) and checks the screen and the
 address input.
 
   python3 tools/sim_ultimate.py client/ha64u.prg client/labels_u.txt
+  python3 tools/sim_ultimate.py client/ha64u_en.prg client/labels_u_en.txt en
 """
 import random, sys
 from py65.devices.mpu6502 import MPU
@@ -11,6 +12,8 @@ from py65.memory import ObservableMemory
 prg = open(sys.argv[1], 'rb').read()
 labels = {l.split()[1]: int(l.split()[0], 16) for l in open(sys.argv[2])}
 BLOCK = 896  # response data queue of the command interface
+NO_ANSWER, INVALID = {'de': (b'ANTWORTET NICHT', b'UNGUELTIG'),
+                      'en': (b'DOES NOT ANSWER', b'INVALID')}[sys.argv[3] if len(sys.argv) > 3 else 'de']
 
 
 class FakeUCI:
@@ -177,12 +180,12 @@ def check(name, good):
 uci, mem, text, end = boot(b'')
 check('Start ohne Eingabe', uci.connections == [default] and b'SERVER' not in text)
 uci, mem, text, end = boot(b'10.0.0.22:8088\r', dead=(default[0],))
-check('Server stumm, neue Adresse', b'ANTWORTET NICHT' in text and address(mem) == ('10.0.0.22', 8088)
+check('Server stumm, neue Adresse', NO_ANSWER in text and address(mem) == ('10.0.0.22', 8088)
       and uci.connections == [default, ('10.0.0.22', 8088)])
 uci, mem, text, end = boot(b'\r', dead=(default[0],))
 check('Server stumm, Return = nochmal versuchen', uci.connections == [default, default])
 uci, mem, text, end = boot(b'AHA.LOCAL\r')
-check('Taste A', b'ANTWORTET' not in text and uci.connections == [default, ('ha.local', 8064)])
+check('Taste A', NO_ANSWER not in text and uci.connections == [default, ('ha.local', 8064)])
 uci, mem, text, end = boot(b'\x03', dead=(default[0],))
 check('RUN/STOP beendet', end == 'exit')
 for typed, want in ((b'HTTP://HA.LOCAL:1234/HA64U.PRG', ('ha.local', 1234)), (b'1.2.3.5\x144', ('1.2.3.4', 8064)),
@@ -190,5 +193,5 @@ for typed, want in ((b'HTTP://HA.LOCAL:1234/HA64U.PRG', ('ha.local', 1234)), (b'
                     (b'A' * 49, default), (b'HA:0', default), (b'HA:65536', default), (b':80', default),
                     (b'HA:', default), (b'HTTP://HA/X', default)):
     uci, mem, text, end = boot(b'A' + typed + b'\r')
-    check(f'Eingabe {typed[:30]!r}', address(mem) == want and (b'UNGUELTIG' in text) == (want == default))
+    check(f'Eingabe {typed[:30]!r}', address(mem) == want and (INVALID in text) == (want == default))
 sys.exit(0 if ok else 1)

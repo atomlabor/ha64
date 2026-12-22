@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.7.0
+
+HA64 now speaks English and German. It follows the language of Home Assistant (any other language: English), and you
+can pick one at the top of the setup page. This covers the C64 screen, all messages, the setup page and `ha64u.prg`
+(download `ha64u.prg` again if you use it in English; `ha64.prg` is unchanged). Temperatures in °F get the right colours
+and bars. Existing headings stay as you typed them.
+
+HA64 spricht jetzt Deutsch und Englisch und richtet sich nach der Sprache von Home Assistant (jede andere Sprache:
+Englisch). Oben auf der Einrichtungsseite lässt sie sich auch selbst wählen. Das gilt für den C64-Bildschirm, alle
+Meldungen, die Einrichtungsseite und `ha64u.prg`. Temperaturen in °F bekommen die richtigen Farben und Balken.
+Vorhandene Überschriften bleiben, wie sie sind.
+
 ## 1.6.1
 
 - Lange Termine werden nicht mehr einfach abgeschnitten: Zusätze in Klammern fallen zuerst weg („Restmüll (schwarz), Bio

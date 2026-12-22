@@ -48,6 +48,16 @@ Test ohne Hardware:
     python3 asm6502.py ha64u.asm ha64u.prg > labels_u.txt
     python3 ../tools/sim_ultimate.py ha64u.prg labels_u.txt
 
+## Sprachen
+
+`ha64.asm` zeigt selbst keinen Text, alles kommt fertig vom Server. `ha64u.asm` hat eigene Texte (Adresseingabe und
+Fehlermeldung beim Start), je Sprache in `ha64u_text_<code>.asm`. Der Server liefert beim Download die passende Datei,
+ohne eigene Datei die englische.
+
+    python3 asm6502.py ha64u.asm ha64u.prg          # Deutsch
+    python3 asm6502.py ha64u.asm ha64u_en.prg en    # English
+    cp ha64u.prg ha64u_en.prg ../ha64/app/
+
 ## Adresse
 
 Am Ende des Programms steht hinter der Kennung `HA64` der Anfang der Abfrage-URL, z. B.

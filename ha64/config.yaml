@@ -1,7 +1,7 @@
 name: "HA64"
-version: "1.6.1"
+version: "1.7.0"
 slug: ha64
-description: "Home-Assistant-Dashboard für den Commodore 64 mit WiC64 – per Drag & Drop eingerichtet"
+description: "Home Assistant dashboard for the Commodore 64 with WiC64, set up by drag & drop (English & Deutsch)"
 url: "https://github.com/atomlabor/ha64"
 arch:
   - aarch64
@@ -17,4 +17,4 @@ panel_title: HA64
 ports:
   8064/tcp: 8064
 ports_description:
-  8064/tcp: "Port für das WiC64 (nur im Heimnetz freigeben)"
+  8064/tcp: "Port for the WiC64 (only expose it in your home network)"

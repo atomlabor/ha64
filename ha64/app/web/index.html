@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="{{lang}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HA64 einrichten</title>
+<title>{{page_title}}</title>
 <style>
   :root {
     --bg: #111418; --panel: #1b1f25; --panel2: #232831; --line: #2f3540;
@@ -23,6 +23,7 @@
     border-radius: 6px; padding: 6px 8px; font: inherit; }
   button, .btn { background: var(--panel2); color: var(--text); border: 1px solid var(--line);
     border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer; text-decoration: none; }
+  .btn { display: inline-block; margin: 2px 0; }
   button:hover, .btn:hover { border-color: var(--accent); }
   button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
   button.primary.dirty::after { content: " •"; }
@@ -113,19 +114,20 @@
 <body>
 <header>
   <h1><span>HA</span>64</h1>
-  <input type="text" id="title" maxlength="24" placeholder="Titel" title="Titel oben im Rahmen">
-  <label class="chk"><input type="checkbox" id="allowToggle"> Schalten vom C64 erlauben</label>
+  <input type="text" id="title" maxlength="24" placeholder="{{title_placeholder}}" title="{{title_hint}}">
+  <label class="chk"><input type="checkbox" id="allowToggle"> {{allow_toggle}}</label>
+  <select id="lang" title="{{language}}" aria-label="{{language}}"></select>
   <div class="spacer"></div>
   <span id="status"></span>
-  <button class="primary" id="save">Speichern</button>
+  <button class="primary" id="save">{{save}}</button>
 </header>
 
 <main>
   <section class="panel sticky">
-    <h2>Entitäten</h2>
-    <input type="search" id="search" placeholder="Suchen …">
-    <select id="domain" style="margin-top:6px"><option value="">Alle Bereiche</option></select>
-    <p class="hint">In einen Platz ziehen. Auf dem Handy: antippen, dann den Platz antippen.</p>
+    <h2>{{entities}}</h2>
+    <input type="search" id="search" placeholder="{{search}}">
+    <select id="domain" style="margin-top:6px"><option value="">{{all_domains}}</option></select>
+    <p class="hint">{{drag_hint}}</p>
     <div id="entList"></div>
   </section>
 
@@ -134,30 +136,29 @@
     <div class="screenwrap"><canvas id="screen" width="640" height="400"></canvas></div>
     <div class="rows"><span id="rowsText"></span><div class="meter"><i id="rowsBar"></i></div></div>
     <div id="blocks"></div>
-    <p class="hint" id="emptyHint">Ziehe Bausteine von rechts hierher.</p>
+    <p class="hint" id="emptyHint">{{empty_hint}}</p>
   </section>
 
   <section class="panel sticky">
-    <h2>Bausteine</h2>
+    <h2>{{blocks}}</h2>
     <div id="palette" style="overflow:auto"></div>
     <div class="c64url" id="authbox">
-      <b>Wer darf schalten?</b>
-      <label class="chk" style="margin-top:6px"><input type="radio" name="auth" value="none"> Jeder im Heimnetz</label>
-      <label class="chk"><input type="radio" name="auth" value="wic64"> Nur freigegebene WiC64-Benutzer</label>
+      <b>{{who}}</b>
+      <label class="chk" style="margin-top:6px"><input type="radio" name="auth" value="none"> {{auth_all}}</label>
+      <label class="chk"><input type="radio" name="auth" value="wic64"> {{auth_wic}}</label>
       <div id="authwic" style="display:none; margin-top:8px">
-        <p class="hint" style="margin-top:0">Der C64 schickt beim Schalten ein Login-Token vom WiC64 mit (Firmware 2.2.0,
-          im <a href="https://wic64.net" target="_blank" rel="noopener">WiC64-Portal</a> eingeloggt). HA64 lässt es bei wic64.net prüfen.</p>
-        <label class="hint">Freigegebene Benutzernamen (Komma getrennt)</label>
-        <input type="text" id="authUsers" placeholder="z. B. atomlabor" style="width:100%">
-        <label class="hint" style="display:block;margin-top:6px">Adresse, die der C64 aufruft (ohne Port)</label>
+        <p class="hint" style="margin-top:0">{{auth_hint}}</p>
+        <label class="hint">{{auth_users}}</label>
+        <input type="text" id="authUsers" placeholder="{{auth_users_example}}" style="width:100%">
+        <label class="hint" style="display:block;margin-top:6px">{{auth_host}}</label>
         <input type="text" id="authHost" style="width:100%">
         <div id="seen" class="hint"></div>
       </div>
     </div>
     <div class="c64url" id="c64url"></div>
-    <div class="support">Gefällt dir HA64? Unterstütze das Projekt:<br>
-      <a class="kofi" href="https://ko-fi.com/atomlabor" target="_blank" rel="noopener">☕ Ko-fi: Kaffee spendieren</a><br><br>
-      Mehr Projekte im <a href="https://blog.atomlabor.de" target="_blank" rel="noopener">Atomlabor Blog</a> ·
+    <div class="support">{{support}}<br>
+      <a class="kofi" href="https://ko-fi.com/atomlabor" target="_blank" rel="noopener">{{kofi}}</a><br><br>
+      {{more_projects}} <a href="https://blog.atomlabor.de" target="_blank" rel="noopener">{{blog}}</a> ·
       <a href="https://github.com/atomlabor/ha64" target="_blank" rel="noopener">GitHub</a></div>
   </section>
 </main>
@@ -166,11 +167,9 @@
 <script>
 const PAL = ['#000000','#ffffff','#68372b','#70a4b2','#6f3d86','#588d43','#352879','#b8c76f',
              '#6f4f25','#433900','#9a6759','#444444','#6c6c6c','#9ad284','#6c5eb5','#959595'];
-const DOM_DE = {light:'Licht', switch:'Schalter', sensor:'Sensor', binary_sensor:'Binärsensor',
-  person:'Person', device_tracker:'Gerät', weather:'Wetter', calendar:'Kalender', todo:'To-do',
-  media_player:'Medien', cover:'Rollo', lock:'Schloss', climate:'Klima', input_boolean:'Helfer (an/aus)',
-  input_number:'Helfer (Zahl)', number:'Zahl', counter:'Zähler', script:'Skript', scene:'Szene',
-  fan:'Lüfter', automation:'Automation', input_text:'Helfer (Text)', input_select:'Helfer (Auswahl)'};
+const I18N = /*I18N*/null;   // texts in the language of Home Assistant, filled in by the server
+const T = (key, values = {}) => I18N.ui[key].replace(/\{(\w+)\}/g, (m, k) => k in values ? values[k] : m);
+const domainName = d => I18N.domains[d] || d;
 
 let S = null;          // state from server: blocks, entities, ...
 let L = null;          // working layout
@@ -194,7 +193,7 @@ function toast(msg, bad) {
 
 function setDirty(v = true) {
   dirty = v; $('save').classList.toggle('dirty', v);
-  $('status').textContent = v ? 'nicht gespeichert' : 'gespeichert';
+  $('status').textContent = v ? T('unsaved') : T('saved');
   if (v) schedulePreview();
 }
 
@@ -221,8 +220,8 @@ function renderEntities() {
     <div class="ent ${selEnt === e.id ? 'sel' : ''}" draggable="true" data-id="${esc(e.id)}">
       <span class="n">${esc(e.name)}</span>
       <span class="i">${esc(e.id)} · ${esc(e.state)}${e.unit ? ' ' + esc(e.unit) : ''}</span>
-    </div>`).join('') + (rows.length > 400 ? `<p class="hint">… ${rows.length - 400} weitere, bitte suchen</p>` : '')
-    + (rows.length ? '' : '<p class="hint">Keine Treffer.</p>');
+    </div>`).join('') + (rows.length > 400 ? `<p class="hint">${T('more_entities', {n: rows.length - 400})}</p>` : '')
+    + (rows.length ? '' : `<p class="hint">${T('no_matches')}</p>`);
   list.querySelectorAll('.ent').forEach(el => {
     el.addEventListener('dragstart', ev => {
       ev.dataTransfer.setData('text/x-entity', el.dataset.id);
@@ -239,7 +238,7 @@ function renderEntities() {
       }
       selEnt = selEnt === el.dataset.id ? null : el.dataset.id;
       renderEntities(); markTargets(selEnt);
-      if (selEnt) toast('Jetzt einen passenden Platz antippen');
+      if (selEnt) toast(T('tap_slot'));
     });
   });
 }
@@ -261,13 +260,13 @@ function markTargets(id) {
 function renderTabs() {
   const t = $('tabs');
   t.innerHTML = L.pages.map((p, i) =>
-    `<button class="${i === page ? 'on' : ''}" data-p="${i}">Seite ${i + 1}</button>`).join('')
-    + (L.pages.length < 9 ? '<button id="addPage" title="Seite hinzufügen">+ Seite</button>' : '')
+    `<button class="${i === page ? 'on' : ''}" data-p="${i}">${T('page', {n: i + 1})}</button>`).join('')
+    + (L.pages.length < 9 ? `<button id="addPage" title="${T('add_page_hint')}">${T('add_page')}</button>` : '')
     + '<span class="spacer"></span>'
-    + (L.pages.length > 1 ? `<button data-move="-1" title="Seite nach vorne" ${page ? '' : 'disabled'}>←</button>
-       <button data-move="1" title="Seite nach hinten" ${page < L.pages.length - 1 ? '' : 'disabled'}>→</button>` : '')
-    + (L.pages.length < 9 ? '<button id="copyPage">Seite kopieren</button>' : '')
-    + (L.pages.length > 1 ? '<button id="delPage">Seite löschen</button>' : '');
+    + (L.pages.length > 1 ? `<button data-move="-1" title="${T('page_forward')}" ${page ? '' : 'disabled'}>←</button>
+       <button data-move="1" title="${T('page_back')}" ${page < L.pages.length - 1 ? '' : 'disabled'}>→</button>` : '')
+    + (L.pages.length < 9 ? `<button id="copyPage">${T('copy_page')}</button>` : '')
+    + (L.pages.length > 1 ? `<button id="delPage">${T('delete_page')}</button>` : '');
   t.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { page = +b.dataset.p; renderAll(); schedulePreview(0); });
   if ($('addPage')) $('addPage').onclick = () => { L.pages.push({blocks: []}); page = L.pages.length - 1; setDirty(); renderAll(); };
   t.querySelectorAll('[data-move]').forEach(b => b.onclick = () => {
@@ -278,10 +277,10 @@ function renderTabs() {
   if ($('copyPage')) $('copyPage').onclick = () => {
     L.pages.splice(page + 1, 0, JSON.parse(JSON.stringify(L.pages[page])));
     page++; setDirty(); renderAll();
-    toast(`Kopie als Seite ${page + 1} eingefügt`);
+    toast(T('copied', {n: page + 1}));
   };
   if ($('delPage')) $('delPage').onclick = () => {
-    if (!confirm(`Seite ${page + 1} mit allen Bausteinen löschen?`)) return;
+    if (!confirm(T('confirm_delete', {n: page + 1}))) return;
     L.pages.splice(page, 1); page = Math.max(0, page - 1); setDirty(); renderAll();
   };
 }
@@ -292,35 +291,35 @@ function renderBlocks() {
   box.innerHTML = p.blocks.map((b, i) => {
     const d = def(b.type);
     const opts = Object.entries(d.options || {}).map(([k, vals]) =>
-      `<label class="opt">Symbol <select data-opt="${k}" data-i="${i}">${vals.map(v =>
-        `<option value="${v}" ${(b.options?.[k] || vals[0]) === v ? 'selected' : ''}>${v === 'cal' ? 'Kalender' : v === 'trash' ? 'Mülltonne' : v}</option>`).join('')}</select></label>`).join('');
+      `<label class="opt">${T('symbol')} <select data-opt="${k}" data-i="${i}">${vals.map(v =>
+        `<option value="${v}" ${(b.options?.[k] || vals[0]) === v ? 'selected' : ''}>${v === 'cal' ? T('icon_cal') : v === 'trash' ? T('icon_trash') : v}</option>`).join('')}</select></label>`).join('');
     return `<div class="block" data-i="${i}">
       <div class="bhead">
-        <span class="grip" draggable="true" title="Ziehen zum Verschieben">⠿</span>
-        <b>${esc(d.name)}</b><span class="h">${blockRows(b, i)} Zeilen</span>
-        ${hasLine(b, i) ? `<input type="text" data-label="${i}" maxlength="20" placeholder="Überschrift" value="${esc(b.label || '')}">` : '<span class="spacer"></span>'}
-        <button data-up="${i}" title="nach oben" ${i ? '' : 'disabled'}>↑</button>
-        <button data-down="${i}" title="nach unten" ${i < p.blocks.length - 1 ? '' : 'disabled'}>↓</button>
-        <button data-del="${i}" title="entfernen">✕</button>
+        <span class="grip" draggable="true" title="${T('drag_move')}">⠿</span>
+        <b>${esc(d.name)}</b><span class="h">${rowCount(blockRows(b, i))}</span>
+        ${hasLine(b, i) ? `<input type="text" data-label="${i}" maxlength="20" placeholder="${T('heading')}" value="${esc(b.label || '')}">` : '<span class="spacer"></span>'}
+        <button data-up="${i}" title="${T('up')}" ${i ? '' : 'disabled'}>↑</button>
+        <button data-down="${i}" title="${T('down')}" ${i < p.blocks.length - 1 ? '' : 'disabled'}>↓</button>
+        <button data-del="${i}" title="${T('remove')}">✕</button>
       </div>
       <div class="slots">${d.slots.map(s => {
         const id = b.slots?.[s.key]; const e = id && ent(id);
         return `<div class="slot ${id ? 'filled' : ''}" data-i="${i}" data-type="${b.type}" data-key="${s.key}">
           <span class="l">${esc(s.label)}</span>
-          <span class="v ${id ? '' : 'empty'}" title="${esc(id || '')}">${id ? esc(e ? e.name : id + ' (fehlt)') : 'hierher ziehen'}</span>
-          ${id ? `<button class="x" data-clear="${i}:${s.key}" title="leeren">✕</button>` : ''}
+          <span class="v ${id ? '' : 'empty'}" title="${esc(id || '')}">${id ? esc(e ? e.name : id + ' ' + T('missing')) : T('drop_here')}</span>
+          ${id ? `<button class="x" data-clear="${i}:${s.key}" title="${T('clear')}">✕</button>` : ''}
           ${id && d.names ? (() => { const hid = !!b.options?.['hide_' + s.key]; return `<div class="nmrow">
-            <input class="nm" type="text" maxlength="16" data-nm="${i}:${s.key}" placeholder="${hid ? 'kein Name am C64' : 'Name am C64 (optional)'}" value="${hid ? '' : esc(b.options?.['name_' + s.key] || '')}" ${hid ? 'disabled' : ''}>
-            <label class="hide" title="Am C64 keinen Namen anzeigen, nur den Wert"><input type="checkbox" data-hide="${i}:${s.key}" ${hid ? 'checked' : ''}>ohne Namen</label>
+            <input class="nm" type="text" maxlength="16" data-nm="${i}:${s.key}" placeholder="${hid ? T('no_name') : T('name_optional')}" value="${hid ? '' : esc(b.options?.['name_' + s.key] || '')}" ${hid ? 'disabled' : ''}>
+            <label class="hide" title="${T('hide_hint')}"><input type="checkbox" data-hide="${i}:${s.key}" ${hid ? 'checked' : ''}>${T('without_name')}</label>
           </div>`; })() : ''}
         </div>`;
       }).join('')}</div>${opts}
       <div class="opt lay">
-        <label>Abstand davor <select data-lay="gap" data-i="${i}">${[0, 1, 2, 3].map(g =>
-          `<option value="${g}" ${gapRows(b) === g ? 'selected' : ''}>${g ? g + (g > 1 ? ' Leerzeilen' : ' Leerzeile') : 'keiner'}</option>`).join('')}</select></label>
-        ${i ? `<label>Trennlinie <select data-lay="line" data-i="${i}">
-          <option value="" ${hasLine(b, i) ? 'selected' : ''}>mit Überschrift</option>
-          <option value="aus" ${hasLine(b, i) ? '' : 'selected'}>keine</option></select></label>` : ''}
+        <label>${T('gap')} <select data-lay="gap" data-i="${i}">${[0, 1, 2, 3].map(g =>
+          `<option value="${g}" ${gapRows(b) === g ? 'selected' : ''}>${g ? T(g > 1 ? 'gap_many' : 'gap_one', {n: g}) : T('gap_none')}</option>`).join('')}</select></label>
+        ${i ? `<label>${T('divider')} <select data-lay="line" data-i="${i}">
+          <option value="" ${hasLine(b, i) ? 'selected' : ''}>${T('divider_on')}</option>
+          <option value="aus" ${hasLine(b, i) ? '' : 'selected'}>${T('divider_off')}</option></select></label>` : ''}
       </div>
     </div>`;
   }).join('');
@@ -336,7 +335,7 @@ function renderBlocks() {
     if (sel.value && sel.value !== '0') b.options[k] = sel.value; else delete b.options[k];
     if (rowsUsed(p) > S.max_rows) {
       if (before == null) delete b.options[k]; else b.options[k] = before;
-      toast('Dafür ist auf dieser Seite kein Platz mehr.', true); renderBlocks(); return;
+      toast(T('no_room_option'), true); renderBlocks(); return;
     }
     setDirty(); renderAll();
   });
@@ -391,7 +390,7 @@ function renderBlocks() {
       if (slot.domains && slot.domains.length === 1) $('domain').value = slot.domains[0]; else $('domain').value = '';
       renderEntities();
       if (window.innerWidth <= 1100) $('search').scrollIntoView({block: 'start', behavior: 'smooth'});
-      toast(`Entität für „${slot.label}“ wählen`);
+      toast(T('pick_entity', {name: slot.label}));
     });
   });
 
@@ -433,7 +432,7 @@ function assign(i, slot, id) {
   const e = ent(id);
   if (!e) return;
   if (!fits(slot, e)) {
-    toast(`${e.name} passt hier nicht (erwartet: ${slot.domains.map(d => DOM_DE[d] || d).join(', ')})`, true);
+    toast(T('wrong_type', {name: e.name, types: slot.domains.map(domainName).join(', ')}), true);
     return;
   }
   const b = L.pages[page].blocks[i]; b.slots = b.slots || {}; b.slots[slot.key] = id;
@@ -452,14 +451,14 @@ function move(i, dir) {
 // moving a block can add a dividing line (the first block has none): undo if the page overflows
 function keepsFit(p, before) {
   if (rowsUsed(p) <= S.max_rows) return true;
-  p.blocks = before; toast('So passt die Seite nicht mehr auf den C64-Bildschirm.', true); renderAll();
+  p.blocks = before; toast(T('move_no_fit'), true); renderAll();
   return false;
 }
 
 function addBlock(type, at) {
   const p = L.pages[page]; const d = def(type);
   const need = d.height + (p.blocks.length ? 1 : 0);
-  if (rowsUsed(p) + need > S.max_rows) { toast('Kein Platz mehr auf dieser Seite. Neue Seite anlegen?', true); return; }
+  if (rowsUsed(p) + need > S.max_rows) { toast(T('page_full'), true); return; }
   const b = {type, label: d.name, slots: {}, options: {}};  // hidden while it is the first block
   if (at == null || at > p.blocks.length) p.blocks.push(b); else p.blocks.splice(at, 0, b);
   setDirty(); renderAll();
@@ -467,11 +466,13 @@ function addBlock(type, at) {
 
 function renderRows() {
   const used = rowsUsed(L.pages[page]);
-  $('rowsText').textContent = `${used} von ${S.max_rows} Zeilen belegt`
-    + (used && used < S.max_rows ? ' · den Rest verteilt HA64 selbst' : '');
+  $('rowsText').textContent = T('rows_used', {used, max: S.max_rows})
+    + (used && used < S.max_rows ? ' · ' + T('rows_rest') : '');
   $('rowsBar').style.width = Math.min(100, used / S.max_rows * 100) + '%';
   $('rowsBar').classList.toggle('full', used >= S.max_rows - 1);
 }
+
+function rowCount(n) { return T(n === 1 ? 'rows_one' : 'rows_many', {n}); }
 
 function renderPalette() {
   const p = L.pages[page]; const free = S.max_rows - rowsUsed(p);
@@ -480,9 +481,9 @@ function renderPalette() {
     const need = d.height + (p.blocks.length ? 1 : 0);
     const ok = need <= free;
     return `<div class="pal ${ok ? '' : 'nope'}" draggable="${ok}" data-type="${d.type}">
-      <b>${esc(d.name)} <span>${d.height} Zeile${d.height > 1 ? 'n' : ''}</span></b>
+      <b>${esc(d.name)} <span>${rowCount(d.height)}</span></b>
       <p>${esc(d.help)}</p>
-      <button data-add="${d.type}" ${ok ? '' : 'disabled'}>Hinzufügen</button>
+      <button data-add="${d.type}" ${ok ? '' : 'disabled'}>${T('add')}</button>
     </div>`;
   }).join('');
   pal.querySelectorAll('.pal[draggable=true]').forEach(el => el.addEventListener('dragstart', ev => {
@@ -493,22 +494,20 @@ function renderPalette() {
 
 function renderC64Url() {
   if (!S.ip) {
-    $('c64url').innerHTML = `<b>Am C64 laden</b><br>Im WiC64-Menü öffnen:<br>
-      <code>http://IP-dieses-Servers:${S.port}/ha64.prg</code><br>
-      C64 Ultimate ohne WiC64: <code>/ha64u.prg</code>
-      <p class="hint">Die eigene IP-Adresse ist unbekannt. Trage sie als PUBLIC_HOST in der docker-compose.yml ein,
-      dann gibt es hier auch den Download für Diskette oder SD2IEC.</p>`;
+    $('c64url').innerHTML = `<b>${T('load_c64')}</b><br>${T('open_menu')}<br>
+      <code>http://${T('server_ip')}:${S.port}/ha64.prg</code><br>
+      ${T('ultimate_short')} <code>/ha64u.prg</code>
+      <p class="hint">${T('ip_unknown')}</p>`;
     return;
   }
   const host = `${S.ip}:${S.port}`;
-  $('c64url').innerHTML = `<b>Am C64 laden</b><br>Im WiC64-Menü diese Adresse öffnen:<br>
+  $('c64url').innerHTML = `<b>${T('load_c64')}</b><br>${T('open_address')}<br>
     <code>http://${esc(host)}/ha64.prg</code><br><br>
-    <a class="btn" href="api/prg">ha64.prg herunterladen</a>
-    <p class="hint">Für Diskette oder SD2IEC. Die Adresse ist im Programm schon eingetragen.</p>
-    <b>C64 Ultimate ohne WiC64</b><br>
-    <a class="btn" href="api/prgu">ha64u.prg herunterladen</a>
-    <p class="hint">Für C64 Ultimate, Ultimate 64 und Ultimate-II+. Geht über das eingebaute Netz des Ultimate.
-    Im Ultimate-Menü muss „Command Interface“ eingeschaltet sein. Schalten mit WiC64-Login geht damit nicht.</p>`;
+    <a class="btn" href="api/prg">${T('download', {file: 'ha64.prg'})}</a>
+    <p class="hint">${T('disk_hint')}</p>
+    <b>${T('ultimate')}</b><br>
+    <a class="btn" href="api/prgu">${T('download', {file: 'ha64u.prg'})}</a>
+    <p class="hint">${T('ultimate_hint')}</p>`;
 }
 
 function renderAuth() {
@@ -516,7 +515,7 @@ function renderAuth() {
   $('authwic').style.display = L.toggle_auth === 'wic64' ? 'block' : 'none';
   $('authbox').style.opacity = L.allow_toggle ? 1 : .5;
   if (document.activeElement !== $('authUsers')) $('authUsers').value = (L.auth_users || []).join(', ');
-  if (document.activeElement !== $('authHost')) { $('authHost').value = L.auth_host || ''; $('authHost').placeholder = S.ip || 'IP oder Name'; }
+  if (document.activeElement !== $('authHost')) { $('authHost').value = L.auth_host || ''; $('authHost').placeholder = S.ip || T('ip_or_name'); }
   renderSeen(S.seen || []);
 }
 
@@ -524,19 +523,19 @@ function renderSeen(seen) {
   const e = S.wic_error;
   const why = e ? `<p class="err">${esc(e.text)} <span style="opacity:.6">${esc(e.time)}</span></p>` : '';
   if (!seen.length) {
-    $('seen').innerHTML = why || '<p>Noch kein Schaltversuch. Drück am C64 eine Taste 1–8, dann erscheint der Benutzer hier.</p>';
+    $('seen').innerHTML = why || `<p>${T('no_attempt')}</p>`;
     return;
   }
-  $('seen').innerHTML = why + '<p style="margin:8px 0 4px">Zuletzt am C64:</p>' + seen.slice().reverse().map(x =>
+  $('seen').innerHTML = why + `<p style="margin:8px 0 4px">${T('recent')}</p>` + seen.slice().reverse().map(x =>
     `<div style="display:flex;gap:6px;align-items:center;margin:3px 0">
       <span style="flex:1">${esc(x.username)} <span style="opacity:.6">${esc(x.time)}</span></span>
       ${x.allowed || (L.auth_users || []).map(u => u.toLowerCase()).includes(String(x.username).toLowerCase())
-        ? '<span style="color:var(--ok)">freigegeben</span>'
-        : `<button data-allow="${esc(x.username)}" style="padding:2px 8px">Freigeben</button>`}
+        ? `<span style="color:var(--ok)">${T('allowed')}</span>`
+        : `<button data-allow="${esc(x.username)}" style="padding:2px 8px">${T('allow')}</button>`}
     </div>`).join('');
   $('seen').querySelectorAll('[data-allow]').forEach(b => b.onclick = () => {
     L.auth_users = [...(L.auth_users || []), b.dataset.allow]; setDirty(); renderAuth();
-    toast('Freigegeben. Speichern nicht vergessen.');
+    toast(T('allowed_toast'));
   });
 }
 
@@ -557,7 +556,7 @@ async function preview() {
       body: JSON.stringify({layout: L, page: page + 1})});
     const j = await r.json();
     drawScreen(Uint8Array.from(atob(j.data), c => c.charCodeAt(0)));
-  } catch (e) { $('status').textContent = 'Vorschau fehlgeschlagen'; }
+  } catch (e) { $('status').textContent = T('preview_failed'); }
 }
 
 function scrCode2Char(c) {
@@ -595,13 +594,16 @@ function drawScreen(b) {
 // ------------------------------------------------------------ load + save
 async function load() {
   const r = await fetch('api/state'); S = await r.json();
-  if (S.error) toast('Home Assistant antwortet nicht: ' + S.error, true);
+  if (S.error) toast(T('ha_no_answer', {error: S.error}), true);
   L = JSON.parse(JSON.stringify(S.layout));
   $('title').value = L.title || '';
   $('allowToggle').checked = !!L.allow_toggle;
   const doms = [...new Set(S.entities.map(e => e.domain))].sort();
-  $('domain').innerHTML = '<option value="">Alle Bereiche</option>' +
-    doms.map(d => `<option value="${d}">${esc(DOM_DE[d] || d)}</option>`).join('');
+  $('domain').innerHTML = `<option value="">${T('all_domains')}</option>` +
+    doms.map(d => `<option value="${d}">${esc(domainName(d))}</option>`).join('');
+  $('lang').innerHTML = `<option value="auto">${T('language_auto')}</option>` +
+    Object.entries(I18N.languages).map(([code, name]) => `<option value="${code}">${esc(name)}</option>`).join('');
+  $('lang').value = L.language || 'auto';
   renderEntities(); renderAll(); renderC64Url(); setDirty(false); schedulePreview(0);
 }
 
@@ -611,10 +613,12 @@ async function save() {
     const r = await fetch('api/layout', {method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify(L)});
     const j = await r.json();
-    if (!j.ok) throw new Error(j.error || 'Fehler');
+    if (!j.ok) throw new Error(j.error || T('error'));
+    const langChanged = (j.layout.language || 'auto') !== (S.layout.language || 'auto');
     L = j.layout; setDirty(false); renderAll(); schedulePreview(0);
-    toast('Gespeichert. Der C64 zeigt es beim nächsten Laden.');
-  } catch (e) { toast('Speichern fehlgeschlagen: ' + e.message, true); }
+    if (langChanged) { location.reload(); return; }  // the page itself comes in the new language
+    toast(T('saved_toast'));
+  } catch (e) { toast(T('save_failed', {error: e.message}), true); }
   $('save').disabled = false;
 }
 
@@ -630,6 +634,7 @@ setInterval(async () => {
   try { const j = await (await fetch('api/seen')).json(); S.seen = j.seen; S.wic_error = j.wic_error; renderSeen(j.seen); } catch (e) {}
 }, 5000);
 $('save').onclick = save;
+$('lang').onchange = () => { L.language = $('lang').value; setDirty(); };
 $('blocks').addEventListener('dragover', ev => {
   if (ev.dataTransfer.types.includes('text/x-block')) { ev.preventDefault(); $('blocks').classList.add('over'); }
 });

@@ -1,0 +1,2 @@
+network:
+  8064/tcp: "Port for the WiC64 (only expose it in your home network)"

@@ -3,17 +3,7 @@
 Screen codes 0-127: the C64's own lower-case character set (the client copies
 it from ROM at start-up). Screen codes 128-255: the drawings in this file.
 """
-import datetime
 
-WEATHER_DE = {
-    'clear-night': 'klar', 'cloudy': 'bewoelkt', 'exceptional': 'Unwetter',
-    'fog': 'Nebel', 'hail': 'Hagel', 'lightning': 'Gewitter',
-    'lightning-rainy': 'Gewitter, Regen', 'partlycloudy': 'teils bewoelkt',
-    'pouring': 'Starkregen', 'rainy': 'Regen', 'snowy': 'Schnee',
-    'snowy-rainy': 'Schneeregen', 'sunny': 'sonnig', 'windy': 'windig',
-    'windy-variant': 'windig, bewoelkt',
-}
-DAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
 TRANSLIT = {'ä': 'ae', 'ö': 'oe', 'ü': 'ue', 'Ä': 'Ae', 'Ö': 'Oe', 'Ü': 'Ue',
             'ß': 'ss', '–': '-', '—': '-', '’': "'", '‘': "'",
             '“': '"', '”': '"', '„': '"', '…': '...', 'é': 'e', 'è': 'e',
@@ -450,9 +440,6 @@ WEATHER_ICON = {
     'snowy-rainy': ('snow', CYAN), 'sunny': ('sun', YELLOW), 'windy': ('fog', LGREY),
     'windy-variant': ('cloud', GREY),
 }
-MONTHS = ['Januar', 'Februar', 'Maerz', 'April', 'Mai', 'Juni', 'Juli', 'August',
-          'September', 'Oktober', 'November', 'Dezember']
-DAYS_LONG = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag']
 
 
 # ---------------------------------------------------------------- screen
@@ -554,13 +541,6 @@ class Screen:
 def clean(s):
     s = ''.join(TRANSLIT.get(c, c) for c in str(s))
     return ''.join(c if (32 <= ord(c) < 127 or c == '°') else '?' for c in s)
-
-
-def num(state, decimals=1):
-    try:
-        return f'{float(state):.{decimals}f}'.replace('.', ',')
-    except (TypeError, ValueError):
-        return '--'
 
 
 def fnum(state):

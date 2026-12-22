@@ -23,10 +23,14 @@ jobs:
           cmp ha64.prg ../ha64/app/ha64.prg || (echo "ha64/app/ha64.prg ist veraltet: client/ha64.prg dorthin kopieren" && exit 1)
           python3 asm6502.py ha64u.asm ha64u.prg > labels_u.txt
           cmp ha64u.prg ../ha64/app/ha64u.prg || (echo "ha64/app/ha64u.prg ist veraltet: client/ha64u.prg dorthin kopieren" && exit 1)
+          python3 asm6502.py ha64u.asm ha64u_en.prg en > labels_u_en.txt
+          cmp ha64u_en.prg ../ha64/app/ha64u_en.prg || (echo "ha64/app/ha64u_en.prg is outdated: copy client/ha64u_en.prg there" && exit 1)
       - name: Test WiC64 client
         run: python3 tools/sim_wic64.py client/ha64.prg client/labels.txt
       - name: Test Ultimate client
-        run: python3 tools/sim_ultimate.py client/ha64u.prg client/labels_u.txt
+        run: |
+          python3 tools/sim_ultimate.py client/ha64u.prg client/labels_u.txt
+          python3 tools/sim_ultimate.py client/ha64u_en.prg client/labels_u_en.txt en
       - name: Check server code
         run: |
           python3 -m py_compile ha64/app/*.py
@@ -38,8 +42,9 @@ jobs:
           path: |
             client/ha64.prg
             client/ha64u.prg
+            client/ha64u_en.prg
       - name: Attach programs to release
         if: github.event_name == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name }}" client/ha64.prg client/ha64u.prg --clobber
+        run: gh release upload "${{ github.event.release.tag_name }}" client/ha64.prg client/ha64u.prg client/ha64u_en.prg --clobber

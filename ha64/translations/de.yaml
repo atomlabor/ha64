@@ -1,0 +1,2 @@
+network:
+  8064/tcp: "Port für das WiC64 (nur im Heimnetz freigeben)"

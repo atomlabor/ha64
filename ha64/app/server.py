@@ -11,6 +11,7 @@ Standalone: set HA_URL and HA_TOKEN (long-lived access token).
 import base64, copy, datetime, json, os, re, threading, time, urllib.error, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import i18n
 import render
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -27,13 +28,15 @@ def log(*a):
     print(*a, flush=True)
 
 
-# why the WiC64 could not create a login token: (part of its message, C64 footer, setup page)
+# why the WiC64 could not create a login token: (part of its message, text key in lang/*.json)
 WIC64_ERRORS = [
-    ('auth key', 'WiC64 ohne Auth-Key: neu einloggen',
-     'Dem WiC64 fehlt der Auth-Key. Am C64 im WiC64-Portal ab- und wieder anmelden.'),
-    ('time not sync', 'WiC64: Uhrzeit noch nicht gesetzt',
-     'Das WiC64 hat noch keine Uhrzeit. Kurz warten und die Taste nochmal drücken.'),
+    ('auth key', 'noauthkey'),
+    ('time not sync', 'notime'),
 ]
+
+
+class Problem(ValueError):
+    """An error the browser or C64 sees: carries the text key, translated when answering."""
 
 
 # ------------------------------------------------------------ HA API
@@ -147,7 +150,9 @@ def as_list(x):
     return x if isinstance(x, list) else []
 
 
-def default_layout(states):
+def default_layout(states, lang=None):
+    names = (lang or i18n.get('de'))['defaults']
+
     def first(prefix, prefer=(), n=1):
         ids = sorted(e for e in states if e.startswith(prefix))
         pref = [e for e in ids if any(p in e for p in prefer)]
@@ -166,32 +171,32 @@ def default_layout(states):
               and states[e].get('state') in ('on', 'off')
               and not any(w in e for w in ('indicator', 'matrix', 'status', 'led_', 'summer', 'buzzer'))][:8]
     players = first('media_player.', prefer=('spotify',))
-    p1 = [{'type': 'uhr', 'label': 'Uhr & Wetter', 'slots': {'weather': (weather or [None])[0], 'temp': (outdoor or [None])[0]}}]
+    p1 = [{'type': 'uhr', 'label': names['uhr'], 'slots': {'weather': (weather or [None])[0], 'temp': (outdoor or [None])[0]}}]
     if rooms:
-        p1.append({'type': 'sensoren', 'label': 'Raumklima',
+        p1.append({'type': 'sensoren', 'label': names['sensoren'],
                    'slots': {f's{i + 1}': e for i, e in enumerate(rooms[:3])}})
     if persons:
-        p1.append({'type': 'personen', 'label': 'Zuhause',
+        p1.append({'type': 'personen', 'label': names['personen'],
                    'slots': {f'p{i + 1}': e for i, e in enumerate(persons)}})
     if players:
-        p1.append({'type': 'medien', 'label': 'Musik', 'slots': {'player': players[0]}})
+        p1.append({'type': 'medien', 'label': names['medien'], 'slots': {'player': players[0]}})
     if lights:
-        p1.append({'type': 'schalter', 'label': 'Licht',
+        p1.append({'type': 'schalter', 'label': names['schalter'],
                    'slots': {f't{i + 1}': e for i, e in enumerate(lights)}})
     while render.rows_used({'blocks': p1}) > render.CONTENT_ROWS:
         p1.pop(-2)
     p2 = []
     if weather:
-        p2.append({'type': 'vorhersage', 'label': 'Vorhersage', 'slots': {'weather': weather[0]}})
+        p2.append({'type': 'vorhersage', 'label': names['vorhersage'], 'slots': {'weather': weather[0]}})
     cals = [e for e in first('calendar.', prefer=('termin', 'famil', 'family', 'kalender', 'calendar'), n=20)
             if states[e].get('state') != 'unavailable'][:2]
     if cals:
-        p2.append({'type': 'termine', 'label': 'Termine', 'slots': {f'c{i + 1}': c for i, c in enumerate(cals)}})
+        p2.append({'type': 'termine', 'label': names['termine'], 'slots': {f'c{i + 1}': c for i, c in enumerate(cals)}})
     todo = first('todo.', prefer=('einkauf', 'shopping'))
     if todo:
-        p2.append({'type': 'einkauf', 'label': 'Einkaufsliste', 'slots': {'todo': todo[0]}})
+        p2.append({'type': 'einkauf', 'label': names['einkauf'], 'slots': {'todo': todo[0]}})
     pages = [{'blocks': p1}] + ([{'blocks': p2}] if p2 else [])
-    return {'version': 1, 'title': 'MEIN ZUHAUSE', 'allow_toggle': False, 'pages': pages}
+    return {'version': 1, 'title': names['title'], 'allow_toggle': False, 'pages': pages}
 
 
 def clean_layout(lay):
@@ -202,6 +207,7 @@ def clean_layout(lay):
            'toggle_auth': 'wic64' if lay.get('toggle_auth') == 'wic64' else 'none',
            'auth_users': [str(u).strip()[:40] for u in as_list(lay.get('auth_users')) if str(u).strip()][:20],
            'auth_host': str(lay.get('auth_host') or '').strip()[:100],
+           'language': lay.get('language') if str(lay.get('language')) in i18n.LANGS else 'auto',
            'pages': []}
     for p in as_list(lay.get('pages'))[:9]:
         blocks = []
@@ -210,7 +216,7 @@ def clean_layout(lay):
             t = b.get('type')
             if not isinstance(t, str) or t not in render.BLOCKS:
                 continue
-            keys = [k for k, _, _ in render.BLOCKS[t]['slots']]
+            keys = [k for k, _ in render.BLOCKS[t]['slots']]
             blocks.append({'type': t, 'label': str(b.get('label') or '')[:20],
                            'slots': {k: str(v) for k, v in as_dict(b.get('slots')).items() if k in keys and v},
                            'options': {str(k): str(v)[:24] for k, v in as_dict(b.get('options')).items()}})
@@ -235,17 +241,31 @@ class App:
         self.tz = None
         try:
             from zoneinfo import ZoneInfo
-            self.tz = ZoneInfo(self.ha.call('/config').get('time_zone', 'UTC'))
+            self.tz = ZoneInfo(self.ha_config().get('time_zone', 'UTC'))
         except Exception as e:
             log('time zone fallback:', e)
         with open(os.path.join(HERE, 'ha64.prg'), 'rb') as f:
             self.prg = f.read()
-        with open(os.path.join(HERE, 'ha64u.prg'), 'rb') as f:
-            self.prg_u = f.read()
+        # the Ultimate client has its own screen texts: one program per language
+        self.prg_u = {}
+        for code in i18n.LANGS:
+            path = os.path.join(HERE, 'ha64u.prg' if code == 'de' else f'ha64u_{code}.prg')
+            if os.path.exists(path):
+                with open(path, 'rb') as f:
+                    self.prg_u[code] = f.read()
         os.makedirs(DATA, exist_ok=True)
         self.layout = self.load_layout()
         self.ip = self.ha.lan_ip()
         self.port = self.ha.host_port()
+
+    def ha_config(self):
+        """Home Assistant's configuration (time zone, language), asked again every 5 minutes."""
+        return self.cached(('config',), 300, lambda: self.ha.call('/config', timeout=4)) or {}
+
+    def lang(self, layout=None):
+        """Language chosen on the setup page, otherwise the one Home Assistant uses."""
+        code = (layout or getattr(self, 'layout', None) or {}).get('language')
+        return i18n.get(code if code in i18n.LANGS else self.ha_config().get('language'))
 
     def now(self):
         return datetime.datetime.now(self.tz) if self.tz else datetime.datetime.now().astimezone()
@@ -255,12 +275,12 @@ class App:
             with open(LAYOUT_FILE) as f:
                 lay = json.load(f)
             if not isinstance(lay, dict):
-                raise ValueError('kein Layout')
+                raise ValueError('no layout')
             return clean_layout(lay)
         except (OSError, ValueError):
             pass
         try:
-            lay = self.save_layout(default_layout(self.ha.states()))
+            lay = self.save_layout(default_layout(self.ha.states(), self.lang()))
             log('created a first layout from your entities')
             return lay
         except Exception as e:
@@ -291,7 +311,7 @@ class App:
                 self.cache[key] = (stamp or time.time(), v)
         return v
 
-    def ctx(self, states, now):
+    def ctx(self, states, now, lang):
         def forecast(eid):
             def f():
                 r = self.ha.service('weather', 'get_forecasts', {'entity_id': eid, 'type': 'daily'}, True)
@@ -310,11 +330,12 @@ class App:
         def history(eid):
             return self.cached(('hist', eid), 600, lambda: self.ha.history24(eid, now))
 
-        return render.Ctx(states, now, forecast, events, todo, history)
+        return render.Ctx(states, now, forecast, events, todo, history, lang)
 
     def screen(self, page, key, layout=None, assertion=None, ultimate=False, wic_error=''):
         lay = layout or self.layout
         now = self.now()
+        lang = self.lang(lay)
         msg = ''
         try:
             pages = lay.get('pages') or [{}]
@@ -326,36 +347,36 @@ class App:
                     who, ok = '', True
                     if lay.get('toggle_auth') == 'wic64':
                         if ultimate:
-                            ok, who = False, 'Am Ultimate ohne WiC64 kein Login'
+                            ok, who = False, lang.t('server.ultimate_no_login')
                         elif wic_error and not assertion:
-                            ok, who = False, self.no_token(wic_error)
+                            ok, who = False, self.no_token(wic_error, lang)
                         else:
                             if assertion and '%' not in assertion:
                                 self.wic_error = None
-                            ok, who = self.check_wic64(assertion)
+                            ok, who = self.check_wic64(assertion, lang)
                     if ok:
                         try:
                             self.ha.toggle(ents[idx])
                             st = self.ha.states().get(ents[idx], {})
-                            msg = f"{st.get('attributes', {}).get('friendly_name', ents[idx])} geschaltet"
+                            msg = lang.t('server.toggled', name=st.get('attributes', {}).get('friendly_name', ents[idx]))
                             if who:
                                 msg += f' ({who})'
                             time.sleep(0.6)
                         except Exception as e:  # keep the page, only say that switching failed
                             log('toggle', ents[idx], e)
-                            msg = 'Schalten fehlgeschlagen'
+                            msg = lang.t('server.toggle_failed')
                     else:
                         msg = who
             states = self.ha.states()
-            return render.render_page(lay, page, self.ctx(states, now), msg)
+            return render.render_page(lay, page, self.ctx(states, now, lang), msg)
         except Exception as e:
             log('HA error:', e)
-            return render.render_page(lay, page, render.Ctx({}, now), error=str(e))
+            return render.render_page(lay, page, render.Ctx({}, now, lang=lang), error=str(e))
 
     def client_prg(self, host):
         prefix = f'http://{host}/s?'.encode('ascii')
         if len(prefix) > 180:
-            raise ValueError('Adresse zu lang')
+            raise Problem('address_too_long')
         d = bytearray(self.prg)
         m = d.rfind(b'HA64')
         d[m + 4] = len(prefix)
@@ -367,8 +388,8 @@ class App:
         name, _, port = host.rpartition(':') if ':' in host else (host, '', str(self.port or PORT))
         name = name.encode('ascii')
         if not name or len(name) > 48:
-            raise ValueError('Adresse zu lang')
-        d = bytearray(self.prg_u)
+            raise Problem('address_too_long')
+        d = bytearray(self.prg_u.get(self.lang().code) or self.prg_u['en'])
         m = d.rfind(b'HA6U')
         p = int(port)
         d[m + 4] = p & 255
@@ -382,24 +403,25 @@ class App:
         h = (self.layout.get('auth_host') or self.ip or '').strip().lower()
         return h.split(':')[0]
 
-    def no_token(self, reason):
+    def no_token(self, reason, lang):
         """The C64 sends the WiC64's status message (lower case, '_' for space). Returns the footer text."""
         raw = ' '.join(reason.replace('_', ' ').lower().split())[:39]
         log('wic64: no token:', raw)
-        short, long = f'WiC64: {raw[:27]}', f'Das WiC64 meldet: {raw}'
-        for part, s, l in WIC64_ERRORS:
-            if part in raw:
-                short, long = s, l
-        self.wic_error = {'text': long, 'time': self.now().strftime('%d.%m. %H:%M')}
+        key = next((k for part, k in WIC64_ERRORS if part in raw), None)
+        if key:
+            short = lang.t(f'server.{key}_short')
+        else:
+            short = lang.t('server.no_token_short', reason=raw[:27])
+        self.wic_error = {'key': key, 'raw': raw, 'time': self.now()}
         return short
 
-    def check_wic64(self, assertion):
+    def check_wic64(self, assertion, lang):
         """Verify a %auth assertion at wic64.net. Returns (ok, message)."""
         if not assertion or '%' in assertion:
-            return False, 'Nur mit WiC64-Login (ab FW 2.2.0)'
+            return False, lang.t('server.need_login')
         host = self.auth_host()
         if not host:
-            return False, 'HA64 kennt seine Adresse nicht'
+            return False, lang.t('server.no_auth_host')
         q = urllib.parse.urlencode({'assertion': assertion[:64], 'host': host})
         try:
             req = urllib.request.Request(f'{VERIFY_URL}?{q}',
@@ -412,25 +434,33 @@ class App:
             except Exception:
                 res = {}
             if not res.get('reason'):
-                return False, 'wic64.net: zu viele Anfragen' if e.code == 429 else f'wic64.net: Fehler {e.code}'
+                return False, lang.t('server.too_many') if e.code == 429 else lang.t('server.http_error', code=e.code)
         except Exception as e:
             log('wic64 verify:', e)
-            return False, 'wic64.net nicht erreichbar'
+            return False, lang.t('server.unreachable')
         if not res.get('valid'):
-            reason = {'expired': 'Login abgelaufen', 'replayed': 'Token schon benutzt',
-                      'bad_signature': 'Token passt nicht zur Adresse',
-                      'unknown_user': 'unbekannter WiC64-Benutzer',
-                      'rate_limited': 'wic64.net: zu viele Anfragen',
-                      'malformed': 'Token kaputt'}.get(res.get('reason'), 'Login ungueltig')
-            return False, reason
+            key = {'expired': 'expired', 'replayed': 'replayed', 'bad_signature': 'bad_signature',
+                   'unknown_user': 'unknown_user', 'rate_limited': 'too_many',
+                   'malformed': 'malformed'}.get(res.get('reason'), 'invalid_login')
+            return False, lang.t(f'server.{key}')
         user, uid = str(res.get('username') or ''), str(res.get('userid') or '')
         allowed = [a.strip().lower() for a in (self.layout.get('auth_users') or []) if a.strip()]
         ok = user.lower() in allowed or uid in allowed
         with self.lock:
             self.seen = [x for x in self.seen if x['username'] != user][-9:]
-            self.seen.append({'username': user, 'userid': uid, 'allowed': ok,
-                              'time': self.now().strftime('%d.%m. %H:%M')})
-        return ok, (user if ok else f'{user} ist nicht freigegeben')
+            self.seen.append({'username': user, 'userid': uid, 'allowed': ok, 'time': self.now()})
+        return ok, (user if ok else lang.t('server.not_allowed', user=user))
+
+    def switch_log(self):
+        """Who tried to switch and why the WiC64 gave no token, for the setup page."""
+        lang = self.lang()
+        err = None
+        if self.wic_error:
+            key, raw = self.wic_error['key'], self.wic_error['raw']
+            text = lang.t(f'server.{key}_long') if key else lang.t('server.no_token_long', reason=raw)
+            err = {'text': text, 'time': lang.stamp(self.wic_error['time'])}
+        return {'seen': [dict(x, time=lang.stamp(x['time'])) for x in list(self.seen)],
+                'auth_host': self.auth_host(), 'wic_error': err}
 
     def entities(self):
         out = []
@@ -452,9 +482,22 @@ def good_host(h):
     return bool(m) and len(h) <= 170 and 0 < int((m.group(2) or ':80')[1:]) < 65536
 
 
+def setup_page():
+    """The setup page in the current language: {{key}} in the markup, I18N in the script."""
+    lang = APP.lang()
+    with open(os.path.join(HERE, 'web', 'index.html'), encoding='utf-8') as f:
+        html = f.read()
+    ui = lang['ui']
+    html = html.replace('{{lang}}', lang.code)
+    html = re.sub(r'\{\{(\w+)\}\}', lambda m: ui[m.group(1)], html)
+    data = {'code': lang.code, 'ui': ui, 'domains': lang['domains'],
+            'languages': {code: i18n.get(code)['name'] for code in i18n.LANGS}}
+    return html.replace('/*I18N*/null', json.dumps(data, ensure_ascii=False).replace('</', '<\\/'))
+
+
 def fallback_host():
     if not APP.ip:
-        raise ValueError('Eigene Adresse unbekannt')
+        raise Problem('no_own_address')
     return f'{APP.ip}:{APP.port}'
 
 
@@ -478,6 +521,8 @@ class Base(BaseHTTPRequestHandler):
         """Broken requests get an answer instead of a dropped connection."""
         try:
             fn()
+        except Problem as e:
+            self.reply(APP.lang().t(f'server.{e}'), 'text/plain; charset=utf-8', 400)
         except ValueError as e:
             self.reply(str(e), 'text/plain; charset=utf-8', 400)
 
@@ -512,13 +557,13 @@ class C64Handler(Base):
         else:
             host = self.headers.get('Host')
             host = host if good_host(host) else f'IP:{PORT}'
-            self.reply(f'HA64 laeuft.\nC64-Programm: http://{host}/ha64.prg\n', 'text/plain; charset=utf-8')
+            self.reply(APP.lang().t('server.root', host=host), 'text/plain; charset=utf-8')
 
 
 class SetupHandler(Base):
     def allowed(self):
         if SUPERVISED and self.client_address[0] != INGRESS_IP:
-            self.reply('nur ueber Home Assistant erreichbar', 'text/plain', 403)
+            self.reply(APP.lang().t('server.ingress_only'), 'text/plain', 403)
             return False
         return True
 
@@ -533,24 +578,23 @@ class SetupHandler(Base):
     def get(self):
         u = urllib.parse.urlparse(self.path)
         if u.path in ('/', '/index.html'):
-            with open(os.path.join(HERE, 'web', 'index.html'), 'rb') as f:
-                self.reply(f.read(), 'text/html; charset=utf-8')
+            self.reply(setup_page(), 'text/html; charset=utf-8')
         elif u.path == '/api/state':
             try:
                 ents = APP.entities()
                 err = None
             except Exception as e:
                 ents, err = [], str(e)
-            self.json({'layout': APP.layout, 'blocks': render.block_defs(), 'entities': ents,
+            self.json({'layout': APP.layout, 'blocks': render.block_defs(APP.lang()), 'entities': ents,
                        'max_rows': render.CONTENT_ROWS, 'ip': APP.ip, 'port': APP.port, 'error': err,
-                       'seen': APP.seen, 'auth_host': APP.auth_host(), 'wic_error': APP.wic_error})
+                       **APP.switch_log()})
         elif u.path == '/api/seen':
-            self.json({'seen': APP.seen, 'auth_host': APP.auth_host(), 'wic_error': APP.wic_error})
+            self.json(APP.switch_log())
         elif u.path in ('/api/prg', '/api/prgu'):
             q = urllib.parse.parse_qs(u.query)
             host = q.get('host', [''])[0] or fallback_host()
             if not good_host(host):
-                raise ValueError('ungueltige Adresse')
+                raise Problem('invalid_address')
             if u.path == '/api/prgu':
                 self.reply(APP.client_prg_u(host), 'application/octet-stream',
                            extra={'Content-Disposition': 'attachment; filename="ha64u.prg"'})
@@ -560,20 +604,23 @@ class SetupHandler(Base):
         else:
             self.reply('not found', 'text/plain', 404)
 
+    def fail(self, key, code=400):
+        self.json({'error': APP.lang().t(f'server.{key}')}, code)
+
     def post(self):
         n = int(self.headers.get('Content-Length') or 0)
         if not 0 <= n <= 512 * 1024:
-            return self.json({'error': 'Anfrage zu gross'}, 400)
+            return self.fail('too_large')
         try:
             body = json.loads(self.rfile.read(n) or b'{}')
         except ValueError:
-            return self.json({'error': 'kein JSON'}, 400)
+            return self.fail('no_json')
         if not isinstance(body, dict):
-            return self.json({'error': 'kein Objekt'}, 400)
+            return self.fail('no_object')
         u = urllib.parse.urlparse(self.path)
         if u.path == '/api/layout':
             if not isinstance(body.get('pages'), list):  # never overwrite the layout with garbage
-                return self.json({'error': 'kein Layout'}, 400)
+                return self.fail('no_layout')
             lay = APP.save_layout(body)
             self.json({'ok': True, 'layout': lay})
         elif u.path == '/api/preview':
@@ -582,7 +629,7 @@ class SetupHandler(Base):
             data = APP.screen(int(page) if page.isdigit() else 1, '0', layout=lay)
             self.json({'data': base64.b64encode(data).decode()})
         else:
-            self.json({'error': 'unbekannt'}, 404)
+            self.fail('unknown', 404)
 
 
 class Server(ThreadingHTTPServer):

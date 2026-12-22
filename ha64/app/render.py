@@ -9,8 +9,8 @@ sections first, then more room inside the blocks.
 import datetime
 import re
 
-from glyphs import (G, Screen, clean, num, fnum, fit, temp_color, WEATHER_DE,
-                    WEATHER_ICON, DAYS, DAYS_LONG, MONTHS,
+import i18n
+from glyphs import (G, Screen, clean, fnum, fit, temp_color, WEATHER_ICON,
                     BLACK, WHITE, RED, CYAN, PURPLE, GREEN, BLUE, YELLOW, ORANGE,
                     BROWN, LRED, DGREY, GREY, LGREEN, LBLUE, LGREY)
 
@@ -19,72 +19,21 @@ LIST_EXTRA = 4    # most rows the shopping list grows by
 CHART_EXTRA = 12  # most rows the 24 h chart grows by
 TOGGLE_DOMAINS = ['light', 'switch', 'input_boolean', 'cover', 'fan', 'script', 'scene', 'automation']
 
-# type -> definition. 'slots': (key, label, allowed domains or None for any)
+# type -> definition. 'slots': (key, allowed domains or None for any). Texts: lang/*.json
+_NUMBERS = ['sensor', 'input_number', 'number']
 BLOCKS = {
-    'uhr': {
-        'name': 'Uhr & Wetter', 'height': 4,
-        'help': 'Große Uhr, Datum, Wettersymbol und Außentemperatur',
-        'slots': [('weather', 'Wetter', ['weather']), ('temp', 'Außentemperatur', ['sensor'])],
-    },
-    'sensoren': {
-        'name': 'Drei Messwerte', 'height': 3,
-        'help': 'Bis zu drei Sensoren mit Symbol und Balken (Temperatur, Feuchte, Akku, Leistung ...)',
-        'slots': [('s1', 'Messwert 1', ['sensor', 'input_number', 'number']),
-                  ('s2', 'Messwert 2', ['sensor', 'input_number', 'number']),
-                  ('s3', 'Messwert 3', ['sensor', 'input_number', 'number'])],
-    },
-    'personen': {
-        'name': 'Personen', 'height': 2,
-        'help': 'Bis zu vier Personen: da oder weg',
-        'slots': [(f'p{i}', f'Person {i}', ['person', 'device_tracker']) for i in range(1, 5)],
-    },
-    'status': {
-        'name': 'Zwei Zustände', 'height': 2,
-        'help': 'Zwei beliebige Entitäten nebeneinander, z. B. Türschloss und Fenster',
-        'slots': [('a', 'Links', None), ('b', 'Rechts', None)],
-    },
-    'medien': {
-        'name': 'Musik', 'height': 2,
-        'help': 'Titel und Interpret eines Media-Players',
-        'slots': [('player', 'Media-Player', ['media_player'])],
-    },
-    'termin': {
-        'name': 'Nächster Termin', 'height': 2,
-        'help': 'Nächster Eintrag eines Kalenders, z. B. Müllabfuhr',
-        'slots': [('cal', 'Kalender', ['calendar'])],
-        'options': {'icon': ['cal', 'trash']},
-    },
-    'termine': {
-        'name': 'Terminliste', 'height': 4,
-        'help': 'Die nächsten vier Termine aus bis zu drei Kalendern',
-        'slots': [('c1', 'Kalender 1', ['calendar']), ('c2', 'Kalender 2', ['calendar']),
-                  ('c3', 'Kalender 3', ['calendar'])],
-    },
-    'vorhersage': {
-        'name': 'Wettervorhersage', 'height': 3,
-        'help': 'Vier Tage mit Symbol, Höchst- und Tiefstwert',
-        'slots': [('weather', 'Wetter', ['weather'])],
-    },
-    'schalter': {
-        'name': 'Schalter', 'height': 4,
-        'help': 'Bis zu acht Schalter, am C64 mit den Tasten 1-8 bedienbar. Jede Taste gilt pro Seite nur einmal',
-        'slots': [(f't{i}', f'Taste {i}', TOGGLE_DOMAINS) for i in range(1, 9)],
-    },
-    'verlauf': {
-        'name': 'Verlauf 24 h', 'height': 4,
-        'help': 'Balkendiagramm eines Messwerts über die letzten 24 Stunden',
-        'slots': [('sensor', 'Messwert', ['sensor', 'input_number', 'counter'])],
-    },
-    'einkauf': {
-        'name': 'Einkaufsliste', 'height': 3,
-        'help': 'Offene Einträge einer To-do-Liste, sechs bis vierzehn je nach Platz',
-        'slots': [('todo', 'Liste', ['todo'])],
-    },
-    'zeile': {
-        'name': 'Textzeile', 'height': 1,
-        'help': 'Name und Zustand einer beliebigen Entität in einer Zeile',
-        'slots': [('entity', 'Entität', None)],
-    },
+    'uhr': {'height': 4, 'slots': [('weather', ['weather']), ('temp', ['sensor'])]},
+    'sensoren': {'height': 3, 'slots': [(f's{i}', _NUMBERS) for i in range(1, 4)]},
+    'personen': {'height': 2, 'slots': [(f'p{i}', ['person', 'device_tracker']) for i in range(1, 5)]},
+    'status': {'height': 2, 'slots': [('a', None), ('b', None)]},
+    'medien': {'height': 2, 'slots': [('player', ['media_player'])]},
+    'termin': {'height': 2, 'slots': [('cal', ['calendar'])], 'options': {'icon': ['cal', 'trash']}},
+    'termine': {'height': 4, 'slots': [(f'c{i}', ['calendar']) for i in range(1, 4)]},
+    'vorhersage': {'height': 3, 'slots': [('weather', ['weather'])]},
+    'schalter': {'height': 4, 'slots': [(f't{i}', TOGGLE_DOMAINS) for i in range(1, 9)]},
+    'verlauf': {'height': 4, 'slots': [('sensor', ['sensor', 'input_number', 'counter'])]},
+    'einkauf': {'height': 3, 'slots': [('todo', ['todo'])]},
+    'zeile': {'height': 1, 'slots': [('entity', None)]},
 }
 
 
@@ -92,10 +41,11 @@ BLOCKS = {
 NAMEABLE = {'sensoren', 'personen', 'status', 'schalter', 'verlauf', 'zeile'}
 
 
-def block_defs():
+def block_defs(lang=None):
     """JSON-friendly block list for the setup page."""
-    return [{'type': t, 'name': b['name'], 'height': b['height'], 'help': b['help'],
-             'slots': [{'key': k, 'label': l, 'domains': d} for k, l, d in b['slots']],
+    texts = (lang or i18n.get('de'))['blocks']
+    return [{'type': t, 'name': texts[t]['name'], 'height': b['height'], 'help': texts[t]['help'],
+             'slots': [{'key': k, 'label': texts[t]['slots'][k], 'domains': d} for k, d in b['slots']],
              'options': b.get('options', {}), 'names': t in NAMEABLE}
             for t, b in BLOCKS.items()]
 
@@ -201,9 +151,11 @@ def arrange(blocks, c):
 class Ctx:
     """Everything a block may need. Fetchers return cached data or None."""
 
-    def __init__(self, states, now, forecast=None, events=None, todo=None, history=None):
+    def __init__(self, states, now, forecast=None, events=None, todo=None, history=None, lang=None):
         self.states = states
         self.now = now
+        self.lang = lang or i18n.get('de')
+        self.t = self.lang.t
         self.forecast = forecast or (lambda e: None)
         self.events = events or (lambda cals: None)
         self.todo = todo or (lambda e: None)
@@ -212,6 +164,20 @@ class Ctx:
 
     def s(self, eid):
         return self.states.get(eid or '', {})
+
+    def state_word(self, state):
+        """'on' -> 'an' / 'on'; anything unknown stays as Home Assistant says it."""
+        return self.lang['states'].get(state, state)
+
+    def vfmt(self, v):
+        """Readable number: 0,01 / 1,25 / 23,4 / 412, with the language's decimal sign."""
+        if v is None:
+            return '--'
+        if v % 1 == 0 or abs(v) >= 100:
+            return str(int(round(v)))
+        d = 1 if abs(v) >= 10 else 2
+        out = self.lang.number(v, d)
+        return out.rstrip('0').rstrip(self.lang['decimal']) if d == 2 else out
 
     def name(self, eid, fallback=''):
         st = self.s(eid)
@@ -236,10 +202,10 @@ def b_uhr(sc, y, slots, opts, c, extra=None):
     t = fnum(c.s(slots.get('temp')).get('state'))
     if t is None:
         t = fnum(w.get('attributes', {}).get('temperature'))
-    sc.text(y, 20, f'{num(t)}°' if t is not None else '', YELLOW)
-    sc.text(y + 1, 20, fit(WEATHER_DE.get(w.get('state'), w.get('state', '')), 19), LGREY)
-    sc.text(y + 2, 17, DAYS_LONG[now.weekday()], LBLUE)
-    sc.text(y + 3, 17, f'{now.day}. {MONTHS[now.month - 1]}', WHITE)
+    sc.text(y, 20, f'{c.lang.number(t)}°' if t is not None else '', YELLOW)
+    sc.text(y + 1, 20, fit(c.lang['weather'].get(w.get('state'), w.get('state', '')), 19), LGREY)
+    sc.text(y + 2, 17, c.lang['days_long'][now.weekday()], LBLUE)
+    sc.text(y + 3, 17, c.lang.date(now, 'date_long'), WHITE)
 
 
 def _sensor_look(st):
@@ -248,6 +214,8 @@ def _sensor_look(st):
     unit = a.get('unit_of_measurement', '') or ''
     v = fnum(st.get('state'))
     if dc == 'temperature' or unit in ('°C', '°F'):
+        if unit == '°F':  # colours and bar are scaled in Celsius
+            return 'thermo', temp_color(None if v is None else (v - 32) / 1.8), (59, 86), '°'
         return 'thermo', temp_color(v), (15, 30), '°'
     if dc in ('humidity', 'moisture'):
         return 'drop', CYAN, (0, 100), '%'
@@ -270,7 +238,7 @@ def b_sensoren(sc, y, slots, opts, c, extra=None):
         sc.icon(y, x, icon, col)
         sc.text(y, x + 3, fit(c.label(opts, key, eid), 9), LBLUE)
         raw = st.get('state', '--')
-        val = f'{num(v) if unit == "°" else vfmt(v)}{unit}' if v is not None else STATE_DE.get(raw, raw)
+        val = f'{c.lang.number(v) if unit == "°" else c.vfmt(v)}{unit}' if v is not None else c.state_word(raw)
         sc.text(y + 1, x + 3, fit(val, 9), WHITE)
         if rng and v is not None:
             sc.bar(y + 2 + (extra or 0), x, 10, (v - rng[0]) / (rng[1] - rng[0]), col)
@@ -287,43 +255,21 @@ def b_personen(sc, y, slots, opts, c, extra=None):
         sc.icon(y, x, 'person', LGREEN if home else DGREY)
         sc.text(y, x + 2, fit(c.label(opts, f'p{i + 1}', eid), 7), WHITE if home else GREY)
         state = st.get('state')
-        where = 'da' if home else STATE_DE.get(state, state) if state else 'weg'
+        where = c.t('c64.home') if home else c.state_word(state) if state else c.t('c64.away')
         sc.text(y + 1, x + 2, fit(where, 7), LGREEN if home else GREY)
 
 
-STATE_DE = {'on': 'an', 'off': 'aus', 'open': 'offen', 'closed': 'zu', 'locked': 'verriegelt',
-            'unlocked': 'offen', 'jammed': 'blockiert', 'locking': 'schliesst',
-            'unlocking': 'oeffnet', 'opening': 'oeffnet', 'closing': 'schliesst',
-            'home': 'da', 'not_home': 'weg', 'unavailable': 'offline', 'unknown': '?',
-            'playing': 'spielt', 'paused': 'pausiert', 'idle': 'bereit'}
-
-
-BIN_DC = {'door': ('offen', 'zu'), 'window': ('offen', 'zu'), 'opening': ('offen', 'zu'),
-          'garage_door': ('offen', 'zu'), 'motion': ('Bewegung', 'ruhig'), 'occupancy': ('belegt', 'frei'),
-          'presence': ('da', 'weg'), 'moisture': ('nass', 'trocken'), 'smoke': ('RAUCH!', 'ok'),
-          'lock': ('offen', 'zu'), 'battery': ('schwach', 'ok'), 'problem': ('Problem', 'ok')}
-
-
-def vfmt(v):
-    """Readable number: 0,01 / 1,25 / 23,4 / 412 (German comma)."""
-    if v is None:
-        return '--'
-    if v % 1 == 0 or abs(v) >= 100:
-        return str(int(round(v)))
-    d = 1 if abs(v) >= 10 else 2
-    return num(v, d).rstrip('0').rstrip(',') if d == 2 else num(v, d)
-
-
-def _state_text(st):
+def _state_text(st, c):
     s = st.get('state', '--')
     dc = st.get('attributes', {}).get('device_class')
-    if dc in BIN_DC and s in ('on', 'off'):
-        return BIN_DC[dc][0 if s == 'on' else 1]
+    words = c.lang['binary']
+    if dc in words and s in ('on', 'off'):
+        return words[dc][0 if s == 'on' else 1]
     unit = st.get('attributes', {}).get('unit_of_measurement')
     v = fnum(s)
     if v is not None and unit is not None:
-        return f'{vfmt(v)} {unit}'.replace('°C', '°').replace(' °', '°')
-    return STATE_DE.get(s, s)
+        return f'{c.vfmt(v)} {unit}'.replace('°C', '°').replace(' °', '°')
+    return c.state_word(s)
 
 
 def b_status(sc, y, slots, opts, c, extra=None):
@@ -353,7 +299,7 @@ def b_status(sc, y, slots, opts, c, extra=None):
             for k in range(4):
                 sc.put(y + k // 2, x + k % 2, G['q15'], col)
         sc.text(y, x + 3, fit(c.label(opts, key, eid), 14), LBLUE)
-        sc.text(y + 1, x + 3, fit(_state_text(st), 14), col if col not in (GREY, DGREY) else LGREY)
+        sc.text(y + 1, x + 3, fit(_state_text(st, c), 14), col if col not in (GREY, DGREY) else LGREY)
 
 
 def b_medien(sc, y, slots, opts, c, extra=None):
@@ -365,8 +311,8 @@ def b_medien(sc, y, slots, opts, c, extra=None):
         sc.text(y, 5, fit(a.get('media_title', ''), 33), WHITE)
         sc.text(y + 1, 5, fit(a.get('media_artist', '') or a.get('app_name', ''), 33), LGREY)
     else:
-        sc.text(y, 5, fit(c.name(slots.get('player'), 'Musik'), 33), LBLUE)
-        sc.text(y + 1, 5, STATE_DE.get(st.get('state'), st.get('state', '--')), GREY)
+        sc.text(y, 5, fit(c.name(slots.get('player'), c.t('c64.music')), 33), LBLUE)
+        sc.text(y + 1, 5, c.state_word(st.get('state', '--')), GREY)
 
 
 def _ev_start(e):
@@ -374,7 +320,9 @@ def _ev_start(e):
     return s.get('dateTime') or s.get('date') or ''
 
 
-def _ev_when(e, now):
+def _ev_when(e, c):
+    """(day, time or 'all day', days from today)."""
+    now = c.now
     v = _ev_start(e)
     try:
         if 'T' in v:
@@ -383,11 +331,12 @@ def _ev_when(e, now):
                 d = d.astimezone(now.tzinfo)
             dd, tm = d.date(), d.strftime('%H:%M')
         else:
-            dd, tm = datetime.date.fromisoformat(v), 'ganzt.'
+            dd, tm = datetime.date.fromisoformat(v), c.t('c64.allday')
         delta = (dd - now.date()).days
         if delta < 0:  # started on an earlier day and still running
-            return 'heute', tm if tm == 'ganzt.' else 'laeuft', 0
-        day = 'heute' if delta == 0 else 'morgen' if delta == 1 else f'{DAYS[dd.weekday()]} {dd:%d.%m.}'
+            return c.t('c64.today'), tm if tm == c.t('c64.allday') else c.t('c64.running'), 0
+        day = (c.t('c64.today') if delta == 0 else c.t('c64.tomorrow') if delta == 1
+               else c.lang.date(dd, 'date_short'))
         return day, tm, delta
     except ValueError:
         return '?', '', 99
@@ -423,15 +372,15 @@ def b_termin(sc, y, slots, opts, c, extra=None):
     evs = c.events([slots.get('cal')]) if slots.get('cal') else None
     e = evs[0] if evs else None
     col = GREY
-    sc.text(y, 5, fit(c.name(slots.get('cal'), 'Termin'), 33), LBLUE)
+    sc.text(y, 5, fit(c.name(slots.get('cal'), c.t('c64.appointment')), 33), LBLUE)
     if e:
-        day, tm, delta = _ev_when(e, c.now)
+        day, tm, delta = _ev_when(e, c)
         col = ORANGE if delta <= 1 else WHITE
-        when = day if tm == 'ganzt.' else f'{day} {tm}'
+        when = day if tm == c.t('c64.allday') else f'{day} {tm}'
         sc.text(y + 1, 5, when, col)
         sc.text(y + 1, 6 + len(when), fit(_short(e.get('summary', ''), 32 - len(when)), 32 - len(when)), WHITE)
     else:
-        sc.text(y + 1, 5, 'nichts geplant' if evs is not None else '--', GREY)
+        sc.text(y + 1, 5, c.t('c64.nothing_planned') if evs is not None else '--', GREY)
     sc.icon(y, 2, ic, col if e else GREY)
 
 
@@ -440,11 +389,11 @@ def b_termine(sc, y, slots, opts, c, extra=None):
     evs = c.events(cals) if cals else None
     sc.icon(y, 2, 'cal', LRED)
     if not evs:
-        sc.text(y, 5, 'keine Termine in naechster Zeit' if evs is not None else '--', GREY)
+        sc.text(y, 5, c.t('c64.no_events') if evs is not None else '--', GREY)
         return
     step = 1 if extra is None else 2
     for i, e in enumerate(evs[:4]):
-        day, tm, delta = _ev_when(e, c.now)
+        day, tm, delta = _ev_when(e, c)
         row = y + i * step
         sc.text(row, 5, day, ORANGE if delta == 0 else WHITE)
         sc.text(row, 15, tm, LBLUE)
@@ -455,15 +404,15 @@ def b_termine(sc, y, slots, opts, c, extra=None):
 def b_vorhersage(sc, y, slots, opts, c, extra=None):
     fc = c.forecast(slots.get('weather')) if slots.get('weather') else None
     if not fc:
-        sc.text(y + 1, 2, 'keine Vorhersage' if fc is not None else '--', GREY)
+        sc.text(y + 1, 2, c.t('c64.no_forecast') if fc is not None else '--', GREY)
         return
     for i, f in enumerate(fc[:4]):
-        x = (2, 12, 21, 30)[i]  # the first is one wider: 'Heute'
+        x = (2, 12, 21, 30)[i]  # the first is one wider: 'Heute' / 'Today'
         try:
             d = datetime.datetime.fromisoformat(f.get('datetime', '').replace('Z', '+00:00'))
             if c.now.tzinfo:
                 d = d.astimezone(c.now.tzinfo)
-            day = 'Heute' if d.date() == c.now.date() else DAYS[d.weekday()]
+            day = c.t('c64.today_column') if d.date() == c.now.date() else c.lang['days'][d.weekday()]
         except ValueError:
             day = '--'
         icon, icol = WEATHER_ICON.get(f.get('condition'), ('cloud', GREY))
@@ -531,7 +480,7 @@ def b_verlauf(sc, y, slots, opts, c, extra=None):
             lvl = max(0, min(8, units - (rows - 1 - r) * 8))
             if lvl:
                 sc.put(y + r, 2 + h, G[f'vbar{lvl}'], col)
-    for k, label in ((0, '-24h'), (11, '-12h'), (20, 'jetzt')):
+    for k, label in ((0, '-24h'), (11, '-12h'), (20, c.t('c64.now'))):
         sc.text(y + rows, 2 + k, label, GREY)
     st = c.s(eid)
     label = c.label(opts, 'sensor', eid)
@@ -540,11 +489,11 @@ def b_verlauf(sc, y, slots, opts, c, extra=None):
     for i, line in enumerate(name):
         sc.text(y + i, 28, line, LBLUE)
     at = y + len(name) + (1 if tall else 0)
-    sc.text(at, 28, fit(f'{_state_text(st)}', 10), WHITE)
+    sc.text(at, 28, fit(_state_text(st, c), 10), WHITE)
     if nums:
         at += 2 if tall else 1
-        sc.text(at, 28, fit(f'max {vfmt(max(nums))}', 10), GREY)
-        sc.text(at + 1, 28, fit(f'min {vfmt(min(nums))}', 10), GREY)
+        sc.text(at, 28, fit(f'max {c.vfmt(max(nums))}', 10), GREY)
+        sc.text(at + 1, 28, fit(f'min {c.vfmt(min(nums))}', 10), GREY)
 
 
 def b_einkauf(sc, y, slots, opts, c, extra=None):
@@ -553,17 +502,17 @@ def b_einkauf(sc, y, slots, opts, c, extra=None):
     if items is None:
         sc.text(y, 5, '--', GREY)
     elif not items:
-        sc.text(y, 5, 'alles erledigt', LGREEN)
+        sc.text(y, 5, c.t('c64.all_done'), LGREEN)
     else:
         rows = 3 + (extra or 0)
         room = rows * 2
-        shown = items if len(items) <= room else items[:room - 1]  # last place: '+n mehr'
+        shown = items if len(items) <= room else items[:room - 1]  # last place: '+n more'
         for i, it in enumerate(shown):
             row, x = y + i % rows, 5 if i < rows else 22
             sc.put(row, x, 46, LGREEN)
             sc.text(row, x + 1, fit(it, 15), WHITE)
         if len(items) > len(shown):
-            sc.text(y + rows - 1, 23, f'+{len(items) - len(shown)} mehr', GREY)
+            sc.text(y + rows - 1, 23, c.t('c64.more', n=len(items) - len(shown)), GREY)
 
 
 def b_zeile(sc, y, slots, opts, c, extra=None):
@@ -573,7 +522,7 @@ def b_zeile(sc, y, slots, opts, c, extra=None):
     st = c.s(eid)
     name = fit(c.label(opts, 'entity', eid), 22)
     sc.text(y, 2, name, LBLUE)
-    val = fit(_state_text(st), 36 - len(name))
+    val = fit(_state_text(st, c), 36 - len(name))
     sc.text(y, 38 - len(val), val, WHITE)
 
 
@@ -594,19 +543,19 @@ def render_page(layout, page_no, ctx, message='', error=None):
     if count > 1:
         title = f'{title}  {page_no}/{count}'
     if error:
-        sc.frame(title, 'r neu   q ende')
+        sc.frame(title, ctx.t('c64.keys_error'))
         sc.big(2, 3, ctx.now.strftime('%H:%M'), WHITE)
-        sc.text(8, 2, 'Home Assistant nicht erreichbar', LRED)
+        sc.text(8, 2, ctx.t('c64.ha_unreachable'), LRED)
         sc.text(10, 2, fit(error, 36), GREY)
         return sc.bytes() + bytes([count])
     ctx.keys = toggle_entities(page)
     toggles = any(ctx.keys) and layout.get('allow_toggle')
     hint = []
     if toggles:
-        hint.append('1-8 schalten')
+        hint.append(ctx.t('c64.key_toggle'))
     if count > 1:
-        hint.append('space weiter')
-    hint.append('r neu')
+        hint.append(ctx.t('c64.key_next'))
+    hint.append(ctx.t('c64.key_reload'))
     sc.frame(title, fit(message or '  '.join(hint), 34), LGREEN if message else GREY)
     blocks, used = [], 0
     for b in page.get('blocks', []):
@@ -630,10 +579,10 @@ def render_page(layout, page_no, ctx, message='', error=None):
         try:
             DRAW[b['type']](sc, y, b.get('slots', {}), b.get('options', {}), ctx, p['extra'])
         except Exception as e:  # a broken block must not kill the page
-            sc.text(y, 2, fit(f'Fehler: {e}', 36), LRED)
+            sc.text(y, 2, fit(ctx.t('c64.broken', error=e), 36), LRED)
         y += BLOCKS[b['type']]['height'] + (p['extra'] or 0)
     if not page.get('blocks'):
-        sc.text(10, 3, 'Diese Seite ist noch leer.', WHITE)
-        sc.text(12, 3, 'Richte sie in Home Assistant ein:', LGREY)
-        sc.text(13, 3, 'Seitenleiste > HA64', LBLUE)
+        sc.text(10, 3, ctx.t('c64.empty_1'), WHITE)
+        sc.text(12, 3, ctx.t('c64.empty_2'), LGREY)
+        sc.text(13, 3, ctx.t('c64.empty_3'), LBLUE)
     return sc.bytes() + bytes([count])

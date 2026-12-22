@@ -1,202 +1,206 @@
-# HA64 – Home Assistant auf dem Commodore 64
+# HA64 – Home Assistant on the Commodore 64
 
-[![Unterstütze mich auf Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/atomlabor)
+**English** · [Deutsch](README.de.md)
+
+[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/atomlabor)
 &nbsp;[![Atomlabor Blog](https://img.shields.io/badge/Blog-blog.atomlabor.de-6c5eb5?style=flat)](https://blog.atomlabor.de)
 &nbsp;[![Build](https://github.com/atomlabor/ha64/actions/workflows/build.yml/badge.svg)](https://github.com/atomlabor/ha64/actions/workflows/build.yml)
 
-HA64 bringt dein Smart Home auf einen echten C64. Das WLAN-Modul [WiC64](https://github.com/WiC64-Team) holt alle paar
-Sekunden einen fertig gezeichneten Bildschirm von deinem Home Assistant: Uhr, Wetter, Temperaturen, wer zu Hause
-ist, Musik, Termine, Einkaufsliste, Verlauf und bis zu acht Schalter. Eingerichtet wird alles per Drag & Drop
-in der Home-Assistant-Seitenleiste.
+HA64 brings your smart home to a real C64. Every few seconds the [WiC64](https://github.com/WiC64-Team) Wi-Fi module
+fetches a ready-drawn screen from your Home Assistant: clock, weather, temperatures, who is home, music, events,
+shopping list, history and up to eight switches. You set it all up by drag and drop in the Home Assistant sidebar.
 
-| Seite 1 | Seite 2 |
+| Page 1 | Page 2 |
 |---|---|
-| ![Seite 1](docs/seite1.png) | ![Seite 2](docs/seite2.png) |
+| ![Page 1](docs/page1.png) | ![Page 2](docs/page2.png) |
 
-*Vorschau mit Beispieldaten. Am C64 erscheinen die Buchstaben in der Original-Schrift des C64.*
+*Preview with sample data. On the C64 the letters appear in the C64's original font.*
 
-So sieht es auf einem echten C64 aus (Termine unkenntlich gemacht):
+This is what it looks like on a real C64 (German, event titles blurred):
 
-![HA64 auf einem echten Commodore 64](docs/c64-echt.jpg)
+![HA64 on a real Commodore 64](docs/c64-echt.jpg)
 
-## Was du brauchst
+## What you need
 
-- einen Commodore 64 (oder C128 im C64-Modus) mit **WiC64** am Userport, **oder** einen **C64 Ultimate**
-  (auch Ultimate 64 oder Ultimate-II+) ohne WiC64, siehe [C64 Ultimate](#c64-ultimate-ohne-wic64)
-- **Home Assistant OS** oder **Supervised** (für Container/Core siehe [Ohne App-Store](#ohne-app-store))
+- a Commodore 64 (or C128 in C64 mode) with a **WiC64** on the user port, **or** a **C64 Ultimate**
+  (also Ultimate 64 or Ultimate-II+) without WiC64, see [C64 Ultimate](#c64-ultimate-without-wic64)
+- **Home Assistant OS** or **Supervised** (for Container/Core see [Without the app store](#without-the-app-store))
 
 ## Installation
 
-1. In Home Assistant: **Einstellungen › Apps › App-Store › ⋮ › Repositories** und diese Adresse hinzufügen:
+1. In Home Assistant: **Settings › Apps › App store › ⋮ › Repositories** and add this address:
 
    ```
    https://github.com/atomlabor/ha64
    ```
 
-   Oder direkt: [![Repository hinzufügen](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fatomlabor%2Fha64)
+   Or directly: [![Add repository](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fatomlabor%2Fha64)
 
-2. **HA64** im Store suchen, installieren und starten. Der erste Start dauert ein paar Minuten, weil die App auf
-   deinem Gerät gebaut wird.
-3. Auf der Seite der App **In Seitenleiste anzeigen** einschalten. Dann erscheint **HA64** in der Seitenleiste.
-   Alternativ öffnest du die Einrichtung mit **Web-UI öffnen**. Beim ersten Start hat HA64 schon eine Seite aus
-   deinen Entitäten angelegt.
+2. Find **HA64** in the store, install and start it. The first start takes a few minutes because the app is built on
+   your device.
+3. On the app's page turn on **Show in sidebar**. **HA64** then appears in the sidebar. You can also open the setup
+   with **Open web UI**. On first start HA64 has already made a page from your entities.
 
-## Einrichten
+## Setting up
 
-![Einrichtungsseite](docs/einrichtung.png)
+![Setup page](docs/setup.png)
 
-- **Bausteine** von rechts in die Seite ziehen oder mit „Hinzufügen“ anhängen
-- **Entitäten** von links in die Plätze eines Bausteins ziehen. Auf dem Handy: Entität antippen, dann den Platz
-  antippen.
-- Reihenfolge mit ⠿ verschieben oder mit ↑ ↓
-- Jeder Baustein außer dem ersten bekommt eine Überschrift, die du ändern kannst. Ist Platz, bekommt auch der erste eine
-  (außer der Uhr)
-- Lange Namen kürzt du mit dem Feld „Name am C64“ unter der Entität (bei Messwerten, Personen, Zuständen, Schaltern, Verlauf und Textzeile). Mit „ohne Namen“ zeigt der C64 nur den Wert
-- Unter jedem Baustein stellst du „Abstand davor“ (bis 3 Leerzeilen) und „Trennlinie“ (mit Überschrift oder keine) ein
-- Weitere Seiten mit **+ Seite** (bis zu 9). Mit **←** **→** verschiebst du die offene Seite, **Seite kopieren**
-  verdoppelt sie
-- Die Vorschau zeigt sofort, wie es am C64 aussieht. **Speichern** nicht vergessen.
+- Drag **blocks** from the right into the page, or append them with "Add"
+- Drag **entities** from the left into the slots of a block. On a phone: tap the entity, then tap the slot.
+- Change the order with ⠿ or with ↑ ↓
+- Every block but the first gets a heading you can change. If there is room, the first one gets one too
+  (except the clock)
+- Shorten long names with the field "Name on the C64" below the entity (readings, people, states, switches, history and
+  text line). With "no name" the C64 shows only the value
+- Below each block you set "Space above" (up to 3 empty rows) and "Divider line" (with heading or none)
+- Add pages with **+ Page** (up to 9). **←** **→** move the open page, **Copy page** duplicates it
+- The preview shows right away what it looks like on the C64. Don't forget to **Save**.
 
-Eine Seite hat 23 Zeilen. Zwischen zwei Bausteinen steht eine Zeile mit der Überschrift. Die Tabelle zeigt, was ein
-Baustein mindestens braucht. Freie Zeilen verteilt HA64 selbst als Abstand. Schalter, Terminliste, Messwerte,
-Einkaufsliste und Verlauf werden dann auch größer.
+A page has 23 rows. Between two blocks there is one row with the heading. The table shows what a block needs at least.
+HA64 spreads free rows itself as spacing. Switches, event list, readings, shopping list and history then grow too.
 
-| Baustein | Zeilen | Inhalt |
+| Block | Rows | Content |
 |---|---|---|
-| Uhr & Wetter | 4 | große Uhr, Datum, Wettersymbol, Außentemperatur |
-| Drei Messwerte | 3 | drei Sensoren mit Symbol und Balken |
-| Personen | 2 | bis zu vier Personen: da oder weg |
-| Zwei Zustände | 2 | zwei beliebige Entitäten, z. B. Türschloss und Fenster |
-| Musik | 2 | Titel und Interpret eines Media-Players |
-| Nächster Termin | 2 | nächster Eintrag eines Kalenders, z. B. Müllabfuhr |
-| Terminliste | 4 | die nächsten vier Termine aus bis zu drei Kalendern |
-| Wettervorhersage | 3 | vier Tage mit Symbol, Höchst- und Tiefstwert, Regenwahrscheinlichkeit |
-| Schalter | 4 | bis zu acht Lichter, Schalter, Rollos, Skripte oder Szenen |
-| Verlauf 24 h | 4 | Balkendiagramm eines Messwerts über 24 Stunden |
-| Einkaufsliste | 3 | offene Einträge einer To-do-Liste, sechs bis vierzehn je nach Platz |
-| Textzeile | 1 | Name und Zustand einer beliebigen Entität |
+| Clock & weather | 4 | big clock, date, weather icon, outdoor temperature |
+| Three readings | 3 | three sensors with icon and bar |
+| People | 2 | up to four people: home or away |
+| Two states | 2 | any two entities, e.g. door lock and window |
+| Music | 2 | title and artist of a media player |
+| Next event | 2 | next entry of a calendar, e.g. waste collection |
+| Event list | 4 | the next four events from up to three calendars |
+| Weather forecast | 3 | four days with icon, high and low, chance of rain |
+| Switches | 4 | up to eight lights, switches, covers, scripts or scenes |
+| 24 h history | 4 | bar chart of one reading over 24 hours |
+| Shopping list | 3 | open items of a to-do list, six to fourteen depending on room |
+| Text line | 1 | name and state of any entity |
 
-## Am C64
+## Language
 
-Im WiC64-Menü das Programm per URL laden:
+HA64 speaks the language of your Home Assistant (**Settings › System › General**): English or German. For any other
+language it uses English. You can also pick the language at the top of the setup page. This applies to the C64 screen,
+all messages, the setup page and `ha64u.prg`. After switching, only `ha64u.prg` needs downloading again, `ha64.prg`
+stays the same. Existing headings stay as they are: they are your own texts.
+
+Another language is one more file: copy `ha64/app/lang/en.json` and translate it.
+
+## On the C64
+
+Load the program by URL in the WiC64 menu:
 
 ```
-http://<IP-deines-Home-Assistant>:8064/ha64.prg
+http://<IP-of-your-Home-Assistant>:8064/ha64.prg
 ```
 
-Die genaue Adresse steht unten rechts auf der Einrichtungsseite. Dort kannst du `ha64.prg` auch herunterladen,
-um sie auf Diskette oder SD2IEC zu kopieren. Die Adresse deines Home Assistant ist im Programm schon eingetragen.
+The exact address is shown at the bottom right of the setup page. There you can also download `ha64.prg` to copy it to
+disk or SD2IEC. The address of your Home Assistant is already entered in the program.
 
-| Taste | Funktion |
+| Key | Function |
 |---|---|
-| Leertaste oder F1 | nächste Seite |
-| 1–8 | Schalter des Bausteins „Schalter“ auf der aktuellen Seite |
-| R | sofort neu laden |
-| A | Serveradresse ändern (nur `ha64u.prg` am Ultimate) |
-| Q | beenden |
+| Space or F1 | next page |
+| 1–8 | switches of the "Switches" block on the current page |
+| R | reload now |
+| A | change the server address (only `ha64u.prg` on the Ultimate) |
+| Q | quit |
 
-Oben rechts blinkt beim Laden kurz ein `*`. Ein rotes `x` heißt: keine Antwort. HA64 versucht es dann von selbst
-weiter.
+While loading, a `*` blinks briefly at the top right. A red `x` means: no answer. HA64 then keeps trying by itself.
 
-### C64 Ultimate ohne WiC64
+### C64 Ultimate without WiC64
 
-Der C64 Ultimate hat Netzwerk eingebaut. Dafür gibt es eine eigene Variante des Programms, `ha64u.prg`. Sie geht über
-das Command Interface des Ultimate ins Netz und braucht kein WiC64. Sie läuft auch auf dem Ultimate 64 und dem
-Ultimate-II+ (mit Netzwerk).
+The C64 Ultimate has networking built in. There is a separate version of the program for it, `ha64u.prg`. It goes
+online through the Ultimate's Command Interface and needs no WiC64. It also runs on the Ultimate 64 and the
+Ultimate-II+ (with network).
 
-1. Im Ultimate-Menü (F2) die Einstellung **Command Interface** einschalten.
-2. `ha64u.prg` auf der Einrichtungsseite herunterladen und auf die SD-Karte oder den USB-Stick des Ultimate kopieren,
-   oder direkt vom Server laden: `http://<IP-deines-Home-Assistant>:8064/ha64u.prg`
-3. Im Dateibrowser des Ultimate starten.
+1. Enable **Command Interface** in the Ultimate menu (F2).
+2. Download `ha64u.prg` on the setup page and copy it to the Ultimate's SD card or USB stick, or load it straight from
+   the server: `http://<IP-of-your-Home-Assistant>:8064/ha64u.prg`
+3. Start it in the Ultimate's file browser.
 
-Die Adresse deines Home Assistant trägt HA64 beim Download ein. Antwortet der Server nach dem Start nicht, fragt
-das Programm nach der Adresse (`Host` oder `Host:Port`). Mit **A** änderst du sie jederzeit. Sie gilt, bis du das
-Programm neu lädst.
+HA64 enters the address of your Home Assistant at download time. If the server does not answer after the start, the
+program asks for the address (`host` or `host:port`). Press **A** to change it at any time. It applies until you load
+the program again.
 
-Anzeige und Tasten sind sonst gleich. Fehlt das Command Interface, sagt das Programm beim Start Bescheid.
-Den WiC64-Login gibt es am Ultimate nicht. Steht „Wer darf schalten?“ auf WiC64-Benutzer, zeigt der Ultimate nur an.
-Wer am Ultimate schalten will, stellt „Jeder im Heimnetz“ ein.
+Display and keys are otherwise the same. Without the Command Interface the program says so at start. There is no WiC64
+login on the Ultimate. If "Who may switch?" is set to WiC64 users, the Ultimate only displays. To switch from an
+Ultimate, choose "Anyone on the home network".
 
-Ein WiC64 am Userport des Ultimate funktioniert natürlich auch, dann einfach `ha64.prg` nehmen.
+A WiC64 on the Ultimate's user port works too, of course; then simply use `ha64.prg`.
 
-## Sicherheit
+## Security
 
-Das WiC64 kann sich bei Home Assistant nicht anmelden. Deshalb beantwortet HA64 auf Port 8064 Anfragen ohne
-Passwort. Daraus folgt:
+The WiC64 cannot log in to Home Assistant. That is why HA64 answers requests on port 8064 without a password. It
+follows that:
 
-- **Schalten vom C64 ist standardmäßig aus.** Du schaltest es oben auf der Einrichtungsseite ein.
-- **Mit WiC64-Login (empfohlen):** Unter „Wer darf schalten?“ stellst du „Nur freigegebene WiC64-Benutzer“ ein.
-  Dann schickt der C64 bei jedem Tastendruck 1–8 ein Login-Token seines WiC64 mit, und HA64 lässt es bei wic64.net
-  prüfen. Schalten darf nur, wer in der Liste steht. Nach dem ersten Tastendruck erscheint der Benutzer auf der
-  Einrichtungsseite und lässt sich mit einem Klick freigeben. Voraussetzung: WiC64-Firmware 2.2.0 oder neuer und
-  im [WiC64-Portal](https://wic64.net) eingeloggt (nach dem Flashen einmal neu einloggen). Fürs reine Anzeigen braucht
-  es keinen Login, das Token wird nur beim Schalten angehängt.
-  Klappt der Login nicht, steht der Grund unten am C64 und auf der Einrichtungsseite.
-- **Ohne Login** kann jeder in deinem Heimnetz die Schalter bedienen, die du auf deine Seiten gelegt hast, sonst nichts.
-- Was auf deinen Seiten steht, kann jeder im Heimnetz abrufen.
-- **Port 8064 nie ins Internet freigeben**, auch nicht über einen Tunnel.
-- Die Einrichtungsseite ist nur über Home Assistant erreichbar und braucht deine HA-Anmeldung.
+- **Switching from the C64 is off by default.** You turn it on at the top of the setup page.
+- **With WiC64 login (recommended):** under "Who may switch?" choose "Only approved WiC64 users". The C64 then sends a
+  login token of its WiC64 with every key press 1–8, and HA64 has wic64.net check it. Only people on the list may
+  switch. After the first key press the user appears on the setup page and can be approved with one click. You need
+  WiC64 firmware 2.2.0 or newer and to be logged in to the [WiC64 portal](https://wic64.net) (log in once again after
+  flashing). Just displaying needs no login, the token is only attached when switching.
+  If the login fails, the reason is shown at the bottom of the C64 screen and on the setup page.
+- **Without login** anyone in your home network can use the switches you put on your pages, nothing else.
+- Anyone in the home network can read what is on your pages.
+- **Never expose port 8064 to the internet**, not even through a tunnel.
+- The setup page is only reachable through Home Assistant and needs your HA login.
 
-## Ohne App-Store
+## Without the app store
 
-Für Home Assistant **Container** oder **Core** gibt es ein Docker-Image:
+For Home Assistant **Container** or **Core** there is a Docker image:
 
-1. In Home Assistant ein langlebiges Zugriffstoken anlegen (Profil › Sicherheit).
-2. `docker-compose.yml` öffnen, `HA_URL`, `HA_TOKEN` und `PUBLIC_HOST` (die IP dieses Rechners im Heimnetz)
-   eintragen.
+1. Create a long-lived access token in Home Assistant (Profile › Security).
+2. Open `docker-compose.yml` and set `HA_URL`, `HA_TOKEN` and `PUBLIC_HOST` (the IP of this machine in your network).
 3. `docker compose up -d`
-4. Einrichtung im Browser auf demselben Rechner: `http://localhost:8099`
-   C64: `http://<IP-dieses-Rechners>:8064/ha64.prg`
+4. Set up in a browser on the same machine: `http://localhost:8099`
+   C64: `http://<IP-of-this-machine>:8064/ha64.prg`
 
-Die Einrichtungsseite hat in diesem Fall kein Passwort. Deshalb ist sie in der `docker-compose.yml` nur auf dem
-Rechner selbst erreichbar.
+In this case the setup page has no password. That is why `docker-compose.yml` makes it reachable on the machine itself
+only.
 
-## So funktioniert es
+## How it works
 
 ```
-C64 + WiC64     ──HTTP GET──▶  HA64 (Port 8064)  ──REST API──▶  Home Assistant
-C64 Ultimate    ◀─ 3027 Bytes ─  zeichnet den Bildschirm
+C64 + WiC64     ──HTTP GET──▶  HA64 (port 8064)  ──REST API──▶  Home Assistant
+C64 Ultimate    ◀─ 3027 bytes ─  draws the screen
 ```
 
-Der Server zeichnet den kompletten Bildschirm: 1000 Zeichen, 1000 Farben und 128 eigene Zeichen für Symbole,
-Rahmen, Balken und die große Uhr. Der C64 kopiert das nur noch in den Speicher. Deshalb braucht das Programm auf
-dem C64 weniger als 1,5 KB und muss für neue Bausteine nicht geändert werden.
+The server draws the whole screen: 1000 characters, 1000 colours and 128 own characters for icons, frame, bars and the
+big clock. The C64 only copies it into memory. That is why the program on the C64 is smaller than 1.5 KB (the Ultimate
+version about 2.5 KB) and does not need to change for new blocks.
 
-- `ha64/` – die App für Home Assistant (Python ohne Zusatzpakete, Einrichtungsseite in `app/web/`)
-- `client/` – das C64-Programm in 6502-Assembler, siehe [client/README.md](client/README.md)
-- `tools/demo.py` – zeichnet die Vorschaubilder oben
-- `tools/sim_ultimate.py` – testet `ha64u.prg` in einem 6502-Simulator gegen ein nachgebautes Command Interface
+- `ha64/` – the app for Home Assistant (Python without extra packages, setup page in `app/web/`, texts in `app/lang/`)
+- `client/` – the C64 program in 6502 assembler, see [client/README.md](client/README.md) (German)
+- `tools/demo.py` – draws the preview images above
+- `tools/sim_ultimate.py` – tests `ha64u.prg` in a 6502 simulator against a rebuilt Command Interface
 
-Eigene Bausteine: in `ha64/app/render.py` einen Eintrag in `BLOCKS` und eine Zeichenfunktion in `DRAW` anlegen.
-Die Einrichtungsseite übernimmt ihn automatisch.
+Own blocks: add an entry to `BLOCKS` and a drawing function to `DRAW` in `ha64/app/render.py`, and name and help texts
+to the files in `ha64/app/lang/`. The setup page picks it up automatically.
 
-## Mitmachen
+## Contributing
 
-Fehler und Ideen gern als [Issue](https://github.com/atomlabor/ha64/issues). Fotos von HA64 auf echten C64 sind
-besonders willkommen.
+Bugs and ideas are welcome as [issues](https://github.com/atomlabor/ha64/issues), and so are photos of HA64 on real
+C64s and translations.
 
-## Danke
+## Thanks
 
-- [Gideon Zweijtzer](https://github.com/GideonZ/1541ultimate) für die Ultimate-Firmware und die Beschreibung des
+- [Gideon Zweijtzer](https://github.com/GideonZ/1541ultimate) for the Ultimate firmware and the description of the
   Command Interface
-- Holger für die Adresseingabe am C64 Ultimate
-- [WiC64-Team](https://github.com/WiC64-Team/wic64-library) für das WiC64, die Protokollbeschreibung und die
-  [Benutzer-Anmeldung](https://github.com/WiC64-Team/wic64-library#user-authentication) mit `%auth`
-- [py65](https://github.com/mnaberez/py65) für die 6502-Opcode-Tabelle
+- Holger for the address input on the C64 Ultimate
+- [WiC64 team](https://github.com/WiC64-Team/wic64-library) for the WiC64, the protocol description and the
+  [user authentication](https://github.com/WiC64-Team/wic64-library#user-authentication) with `%auth`
+- [py65](https://github.com/mnaberez/py65) for the 6502 opcode table
 
-Alle Symbole und Schriften auf dem C64-Bildschirm sind für HA64 neu gezeichnet. Die Buchstaben stammen zur Laufzeit
-aus dem Zeichen-ROM deines eigenen C64.
+All icons and fonts on the C64 screen were drawn anew for HA64. The letters come from your own C64's character ROM at
+run time.
 
-## Unterstützen
+## Support
 
-HA64 ist ein Freizeitprojekt und bleibt kostenlos. Wenn es dir Freude macht, spendier mir gern einen Kaffee:
+HA64 is a spare-time project and stays free. If you enjoy it, buy me a coffee:
 
-[![Unterstütze mich auf Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/atomlabor)
+[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/atomlabor)
 
-Mehr Projekte rund um Retro-Computer, Smart Home und Technik gibt es im
-**[Atomlabor Blog](https://blog.atomlabor.de)**.
+More projects around retro computers, smart home and tech in the **[Atomlabor Blog](https://blog.atomlabor.de)**
+(German).
 
-## Lizenz
+## License
 
-MIT – siehe [LICENSE](LICENSE). Ein Projekt von [Atomlabor](https://github.com/atomlabor) ·
+MIT – see [LICENSE](LICENSE). A project by [Atomlabor](https://github.com/atomlabor) ·
 [blog.atomlabor.de](https://blog.atomlabor.de)

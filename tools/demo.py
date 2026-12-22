@@ -2,7 +2,7 @@
 """Render the demo screens for the README (fake entities, no Home Assistant needed).
 
     pip install pillow
-    python3 tools/demo.py
+    python3 tools/demo.py       # docs/seite1.png, seite2.png (German) and page1.png, page2.png (English)
 """
 import datetime, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -53,7 +53,28 @@ LAYOUT = {'title': 'MEIN ZUHAUSE', 'allow_toggle': True, 'pages': [
 ]}
 
 
-def ctx(now):
+# English version of the sample data: same entities, other names
+EN = {'Zuhause': 'Home', 'Draussen': 'Outside', 'Wohnzimmer': 'Living room', 'Bad': 'Bathroom',
+      'Luftfeuchte': 'Humidity', 'Kueche': 'Kitchen', 'Haustuer': 'Front door', 'Fenster Bad': 'Window',
+      'Flur': 'Hall', 'Buero': 'Office', 'Kaffee': 'Coffee', 'Rollo': 'Blind', 'Gute Nacht': 'Good night',
+      'Garten': 'Garden', 'Strom': 'Power', 'MEIN ZUHAUSE': 'MY HOME', 'Raumklima': 'Climate', 'Musik': 'Music',
+      'Schalten': 'Switches', 'Haus': 'House', 'Termine': 'Events', 'Einkaufsliste': 'Shopping list',
+      'Strom 24 h': 'Power 24 h', 'Gelbe Tonne': 'Recycling bin', 'Zahnarzt': 'Dentist',
+      'Weihnachtsmarkt': 'Christmas market', 'Oma Geburtstag': "Grandma's birthday", 'Hafermilch': 'Oat milk',
+      'Bananen': 'Bananas', 'Eier': 'Eggs', 'Brot': 'Bread'}
+
+
+def translate(x, lang):
+    if lang != 'en':
+        return x
+    if isinstance(x, dict):
+        return {k: translate(v, lang) for k, v in x.items()}
+    if isinstance(x, list):
+        return [translate(v, lang) for v in x]
+    return EN.get(x, x) if isinstance(x, str) else x
+
+
+def ctx(now, lang='de'):
     day = lambda n: (now + datetime.timedelta(days=n)).strftime('%Y-%m-%d')
     fc = [{'datetime': day(n) + 'T12:00:00', 'condition': c, 'temperature': t, 'templow': l, 'precipitation_probability': p}
           for n, (c, t, l, p) in enumerate([('partlycloudy', 8, 3, 10), ('rainy', 9, 5, 80), ('cloudy', 7, 2, 20), ('snowy', 2, -1, 60)])]
@@ -62,8 +83,10 @@ def ctx(now):
           {'summary': 'Weihnachtsmarkt', 'start': {'dateTime': day(3) + 'T18:00:00'}},
           {'summary': 'Oma Geburtstag', 'start': {'date': day(5)}}]
     hist = [300 + (h * 37) % 250 for h in range(24)]
-    return render.Ctx(STATES, now, lambda e: fc, lambda c: ev,
-                      lambda e: ['Hafermilch', 'Bananen', 'Kaffee', 'Eier', 'Brot'], lambda e: hist)
+    ev = translate(ev, lang)
+    items = translate(['Hafermilch', 'Bananen', 'Kaffee', 'Eier', 'Brot'], lang)
+    return render.Ctx(translate(STATES, lang), now, lambda e: fc, lambda c: ev, lambda e: items, lambda e: hist,
+                      render.i18n.get(lang))
 
 
 def png(data, path, scale=3):
@@ -95,6 +118,7 @@ def png(data, path, scale=3):
 if __name__ == '__main__':
     now = datetime.datetime(2026, 12, 18, 20, 15)
     out = os.path.join(HERE, '..', 'docs')
-    for p in (1, 2):
-        png(render.render_page(LAYOUT, p, ctx(now)), os.path.join(out, f'seite{p}.png'))
-    print('docs/seite1.png, docs/seite2.png')
+    for lang, name in (('de', 'seite'), ('en', 'page')):
+        for p in (1, 2):
+            png(render.render_page(translate(LAYOUT, lang), p, ctx(now, lang)), os.path.join(out, f'{name}{p}.png'))
+        print(f'docs/{name}1.png, docs/{name}2.png')
