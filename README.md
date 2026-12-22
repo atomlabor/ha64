@@ -51,6 +51,7 @@ So sieht es auf einem echten C64 aus (Termine unkenntlich gemacht):
 - Reihenfolge mit ⠿ verschieben oder mit ↑ ↓
 - Jeder Baustein außer dem ersten bekommt eine Überschrift, die du ändern kannst
 - Lange Namen kürzt du mit dem Feld „Name am C64“ unter der Entität (bei Messwerten, Personen, Zuständen, Schaltern, Verlauf und Textzeile). Mit „ohne Namen“ zeigt der C64 nur den Wert
+- Unter jedem Baustein stellst du „Abstand davor“ (bis 3 Leerzeilen) und „Trennlinie“ (mit Überschrift oder keine) ein
 - Weitere Seiten mit **+ Seite** (bis zu 9)
 - Die Vorschau zeigt sofort, wie es am C64 aussieht. **Speichern** nicht vergessen.
 

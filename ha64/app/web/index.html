@@ -94,6 +94,8 @@
   .kofi { display: inline-block; margin-top: 6px; background: #13c3ff; color: #fff !important; font-weight: 600;
           padding: 6px 12px; border-radius: 6px; text-decoration: none; }
   .opt { margin-top: 8px; display: flex; gap: 8px; align-items: center; color: var(--dim); font-size: 12px; }
+  .opt.lay { flex-wrap: wrap; gap: 14px; }
+  .opt.lay label { display: flex; gap: 6px; align-items: center; }
   .pal { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px;
          background: var(--panel2); cursor: grab; user-select: none; }
   .pal b { display: flex; justify-content: space-between; gap: 8px; }
@@ -196,8 +198,12 @@ function setDirty(v = true) {
   if (v) schedulePreview();
 }
 
+// rows of one block: height + empty rows above + dividing line (not for the first block)
+function gapRows(b) { const g = +(b.options?.gap || 0); return g >= 0 && g <= 3 ? g : 0; }
+function hasLine(b, i) { return i > 0 && b.options?.line !== 'aus'; }
+function blockRows(b, i) { const d = def(b.type); return d ? d.height + gapRows(b) + (hasLine(b, i) ? 1 : 0) : 0; }
 function rowsUsed(p) {
-  return p.blocks.reduce((n, b, i) => n + (def(b.type)?.height || 0) + (i ? 1 : 0), 0);
+  return p.blocks.reduce((n, b, i) => n + blockRows(b, i), 0);
 }
 
 function fits(slot, e) {
@@ -277,8 +283,8 @@ function renderBlocks() {
     return `<div class="block" data-i="${i}">
       <div class="bhead">
         <span class="grip" draggable="true" title="Ziehen zum Verschieben">⠿</span>
-        <b>${esc(d.name)}</b><span class="h">${d.height} Zeilen</span>
-        ${i ? `<input type="text" data-label="${i}" maxlength="20" placeholder="Überschrift" value="${esc(b.label || '')}">` : '<span class="spacer"></span>'}
+        <b>${esc(d.name)}</b><span class="h">${blockRows(b, i)} Zeilen</span>
+        ${hasLine(b, i) ? `<input type="text" data-label="${i}" maxlength="20" placeholder="Überschrift" value="${esc(b.label || '')}">` : '<span class="spacer"></span>'}
         <button data-up="${i}" title="nach oben" ${i ? '' : 'disabled'}>↑</button>
         <button data-down="${i}" title="nach unten" ${i < p.blocks.length - 1 ? '' : 'disabled'}>↓</button>
         <button data-del="${i}" title="entfernen">✕</button>
@@ -295,6 +301,13 @@ function renderBlocks() {
           </div>`; })() : ''}
         </div>`;
       }).join('')}</div>${opts}
+      <div class="opt lay">
+        <label>Abstand davor <select data-lay="gap" data-i="${i}">${[0, 1, 2, 3].map(g =>
+          `<option value="${g}" ${gapRows(b) === g ? 'selected' : ''}>${g ? g + (g > 1 ? ' Leerzeilen' : ' Leerzeile') : 'keiner'}</option>`).join('')}</select></label>
+        ${i ? `<label>Trennlinie <select data-lay="line" data-i="${i}">
+          <option value="" ${hasLine(b, i) ? 'selected' : ''}>mit Überschrift</option>
+          <option value="aus" ${hasLine(b, i) ? '' : 'selected'}>keine</option></select></label>` : ''}
+      </div>
     </div>`;
   }).join('');
   $('emptyHint').style.display = p.blocks.length ? 'none' : 'block';
@@ -303,6 +316,16 @@ function renderBlocks() {
   box.querySelectorAll('[data-down]').forEach(b => b.onclick = () => move(+b.dataset.down, 1));
   box.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { p.blocks.splice(+b.dataset.del, 1); setDirty(); renderAll(); });
   box.querySelectorAll('[data-label]').forEach(inp => inp.oninput = () => { p.blocks[+inp.dataset.label].label = inp.value; setDirty(); });
+  box.querySelectorAll('[data-lay]').forEach(sel => sel.onchange = () => {
+    const b = p.blocks[+sel.dataset.i]; b.options = b.options || {};
+    const k = sel.dataset.lay, before = b.options[k];
+    if (sel.value && sel.value !== '0') b.options[k] = sel.value; else delete b.options[k];
+    if (rowsUsed(p) > S.max_rows) {
+      if (before == null) delete b.options[k]; else b.options[k] = before;
+      toast('Dafür ist auf dieser Seite kein Platz mehr.', true); renderBlocks(); return;
+    }
+    setDirty(); renderAll();
+  });
   box.querySelectorAll('[data-opt]').forEach(sel => sel.onchange = () => {
     const b = p.blocks[+sel.dataset.i]; b.options = b.options || {}; b.options[sel.dataset.opt] = sel.value; setDirty();
   });
@@ -380,7 +403,9 @@ function renderBlocks() {
       if (ev.dataTransfer.types.includes('text/x-move')) {
         ev.preventDefault(); ev.stopPropagation();
         const from = +ev.dataTransfer.getData('text/x-move');
+        const before = p.blocks.slice();
         const [b] = p.blocks.splice(from, 1); p.blocks.splice(from < to ? to - 1 : to, 0, b);
+        if (!keepsFit(p, before)) return;
         setDirty(); renderAll();
       } else if (ev.dataTransfer.types.includes('text/x-block')) {
         ev.preventDefault(); ev.stopPropagation();
@@ -404,7 +429,17 @@ function assign(i, slot, id) {
 function move(i, dir) {
   const bl = L.pages[page].blocks; const j = i + dir;
   if (j < 0 || j >= bl.length) return;
-  [bl[i], bl[j]] = [bl[j], bl[i]]; setDirty(); renderAll();
+  const before = bl.slice();
+  [bl[i], bl[j]] = [bl[j], bl[i]];
+  if (!keepsFit(L.pages[page], before)) return;
+  setDirty(); renderAll();
+}
+
+// moving a block can add a dividing line (the first block has none): undo if the page overflows
+function keepsFit(p, before) {
+  if (rowsUsed(p) <= S.max_rows) return true;
+  p.blocks = before; toast('So passt die Seite nicht mehr auf den C64-Bildschirm.', true); renderAll();
+  return false;
 }
 
 function addBlock(type, at) {

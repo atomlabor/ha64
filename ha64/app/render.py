@@ -95,12 +95,28 @@ def block_defs():
             for t, b in BLOCKS.items()]
 
 
+def gap_rows(b):
+    """Empty rows above a block (options['gap'], 0-3)."""
+    g = str((b.get('options') or {}).get('gap', '0'))
+    return int(g) if g in ('0', '1', '2', '3') else 0
+
+
+def has_line(b, i):
+    """Dividing line with heading above every block but the first, unless options['line'] == 'aus'."""
+    return bool(i) and (b.get('options') or {}).get('line') != 'aus'
+
+
+def block_rows(b, i):
+    d = BLOCKS.get(b.get('type'))
+    return d['height'] + gap_rows(b) + (1 if has_line(b, i) else 0) if d else 0
+
+
 def rows_used(page):
-    n = 0
-    for i, b in enumerate(page.get('blocks', [])):
-        d = BLOCKS.get(b.get('type'))
-        if d:
-            n += d['height'] + (1 if i else 0)
+    n, i = 0, 0
+    for b in page.get('blocks', []):
+        if BLOCKS.get(b.get('type')):
+            n += block_rows(b, i)
+            i += 1
     return n
 
 
@@ -469,19 +485,18 @@ def render_page(layout, page_no, ctx, message='', error=None):
         hint.append('space weiter')
     hint.append('r neu')
     sc.frame(title, fit(message or '  '.join(hint), 34), LGREEN if message else GREY)
-    y = 1
-    for i, b in enumerate(page.get('blocks', [])):
+    y, i = 1, 0
+    for b in page.get('blocks', []):
         d = BLOCKS.get(b.get('type'))
         if not d:
             continue
-        if i:
-            if y + 1 + d['height'] > 24:
-                break
-            label = b.get('label')
-            sc.hline(y, label=label or '')
-            y += 1
-        if y + d['height'] > 24:
+        if y + block_rows(b, i) > 24:
             break
+        y += gap_rows(b)
+        if has_line(b, i):
+            sc.hline(y, label=b.get('label') or '')
+            y += 1
+        i += 1
         try:
             DRAW[b['type']](sc, y, b.get('slots', {}), b.get('options', {}), ctx)
         except Exception as e:  # a broken block must not kill the page

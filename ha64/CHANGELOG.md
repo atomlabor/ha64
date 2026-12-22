@@ -1,8 +1,12 @@
 # Changelog
 
-## 1.2.2
+## 1.3.0
+- Layout feiner einstellen: pro Baustein „Abstand davor“ (bis 3 Leerzeilen) und „Trennlinie“ (mit Überschrift
+  oder keine). So rücken Bausteine weiter auseinander oder stehen ohne Linie direkt untereinander, etwa mehrere
+  Textzeilen als Liste
 - „ohne Namen“ neben dem Feld „Name am C64“: der C64 zeigt dann nur den Wert, zum Beispiel wenn alle
   drei Messwerte zu einem Gerät gehören und die Einheit schon im Wert steht
+- Verschieben, das die Seite zu voll machen würde, wird zurückgenommen statt Bausteine abzuschneiden
 
 
 ## 1.2.1
