@@ -7,6 +7,7 @@ Rows a page leaves free are spread over it by arrange(): air between the
 sections first, then more room inside the blocks.
 """
 import datetime
+import re
 
 from glyphs import (G, Screen, clean, num, fnum, fit, temp_color, WEATHER_DE,
                     WEATHER_ICON, DAYS, DAYS_LONG, MONTHS,
@@ -174,8 +175,12 @@ def arrange(blocks, c):
             need = max(0, 2 * last + 1 - BLOCKS['schalter']['height'])
         elif b['type'] == 'termine':
             cals = [slots[k] for k in ('c1', 'c2', 'c3') if slots.get(k)]
-            n = min(len((c.events(cals) if cals else None) or []), 4)
-            need = max(0, 2 * n - 1 - BLOCKS['termine']['height'])
+            evs = ((c.events(cals) if cals else None) or [])[:4]
+            if evs:  # the last title may take a second line
+                rows = 2 * len(evs) - 2 + max(1, len(_event_lines(evs[-1], True)))
+                need = max(0, rows - BLOCKS['termine']['height'])
+            else:
+                need = 0
         elif b['type'] == 'sensoren':
             need = 1
         if need is not None and need <= free:
@@ -388,6 +393,31 @@ def _ev_when(e, now):
         return '?', '', 99
 
 
+def _wrap(s, width, lines):
+    """Word wrap into at most `lines` lines; the last one is cut with a dot."""
+    out = []
+    for word in clean(s).split():
+        if out and (len(out[-1]) + 1 + len(word) <= width or len(out) == lines):
+            out[-1] += ' ' + word
+        else:
+            out.append(word)
+    return [fit(line, width) for line in out]
+
+
+def _short(title, width):
+    """Calendar title: bracketed additions go first when it does not fit."""
+    title = clean(title)
+    if len(title) <= width:
+        return title
+    return re.sub(r'\s*\([^)]*\)', '', title).strip() or title
+
+
+def _event_lines(e, spaced):
+    """Title of one row of the appointment list; spaced rows leave room for a second line."""
+    title = _short(e.get('summary', ''), 16)
+    return _wrap(title, 16, 2) if spaced else [fit(title, 16)]
+
+
 def b_termin(sc, y, slots, opts, c, extra=None):
     ic = opts.get('icon', 'cal')
     evs = c.events([slots.get('cal')]) if slots.get('cal') else None
@@ -399,7 +429,7 @@ def b_termin(sc, y, slots, opts, c, extra=None):
         col = ORANGE if delta <= 1 else WHITE
         when = day if tm == 'ganzt.' else f'{day} {tm}'
         sc.text(y + 1, 5, when, col)
-        sc.text(y + 1, 6 + len(when), fit(e.get('summary', ''), 32 - len(when)), WHITE)
+        sc.text(y + 1, 6 + len(when), fit(_short(e.get('summary', ''), 32 - len(when)), 32 - len(when)), WHITE)
     else:
         sc.text(y + 1, 5, 'nichts geplant' if evs is not None else '--', GREY)
     sc.icon(y, 2, ic, col if e else GREY)
@@ -418,7 +448,8 @@ def b_termine(sc, y, slots, opts, c, extra=None):
         row = y + i * step
         sc.text(row, 5, day, ORANGE if delta == 0 else WHITE)
         sc.text(row, 15, tm, LBLUE)
-        sc.text(row, 22, fit(e.get('summary', ''), 16), LGREY)
+        for j, line in enumerate(_event_lines(e, extra is not None)):
+            sc.text(row + j, 22, line, LGREY)
 
 
 def b_vorhersage(sc, y, slots, opts, c, extra=None):
@@ -476,17 +507,6 @@ def b_schalter(sc, y, slots, opts, c, extra=None):
             sc.pill(row, x + 2, on)
         sc.text(row, x + 5, fit(c.label(opts, f't{i + 1}', eid), 12),
                 GREY if dead else WHITE if on else LGREY)
-
-
-def _wrap(s, width, lines):
-    """Word wrap into at most `lines` lines; the last one is cut with a dot."""
-    out = []
-    for word in clean(s).split():
-        if out and (len(out[-1]) + 1 + len(word) <= width or len(out) == lines):
-            out[-1] += ' ' + word
-        else:
-            out.append(word)
-    return [fit(line, width) for line in out]
 
 
 def b_verlauf(sc, y, slots, opts, c, extra=None):

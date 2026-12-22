@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.1
+
+- Lange Termine werden nicht mehr einfach abgeschnitten: Zusätze in Klammern fallen zuerst weg („Restmüll (schwarz), Bio
+  (braun)“ wird zu „Restmüll, Bio“). Ist Platz, geht der Titel in der Terminliste in der nächsten Zeile weiter.
+
 ## 1.6.0
 
 Mehr Platz auf dem C64-Bildschirm:
