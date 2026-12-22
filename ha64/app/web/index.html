@@ -85,7 +85,10 @@
   .slot.bad { border-color: var(--bad); }
   .slot .x { position: absolute; right: 4px; top: 4px; border: 0; background: none; color: var(--dim);
              padding: 2px 6px; font-size: 14px; }
-  .slot .nm { margin-top: 4px; padding: 3px 6px; font-size: 12px; width: 100%; }
+  .slot .nmrow { display: flex; gap: 6px; align-items: center; margin-top: 4px; }
+  .slot .nm { padding: 3px 6px; font-size: 12px; flex: 1; min-width: 0; }
+  .slot .nm:disabled { opacity: .45; }
+  .slot .hide { display: flex; gap: 3px; align-items: center; font-size: 11px; color: var(--dim); white-space: nowrap; cursor: pointer; }
   .support { margin-top: 12px; font-size: 13px; color: var(--dim); }
   .support a { color: var(--text); }
   .kofi { display: inline-block; margin-top: 6px; background: #13c3ff; color: #fff !important; font-weight: 600;
@@ -286,7 +289,10 @@ function renderBlocks() {
           <span class="l">${esc(s.label)}</span>
           <span class="v ${id ? '' : 'empty'}" title="${esc(id || '')}">${id ? esc(e ? e.name : id + ' (fehlt)') : 'hierher ziehen'}</span>
           ${id ? `<button class="x" data-clear="${i}:${s.key}" title="leeren">✕</button>` : ''}
-          ${id && d.names ? `<input class="nm" type="text" maxlength="16" data-nm="${i}:${s.key}" placeholder="Name am C64 (optional)" value="${esc(b.options?.['name_' + s.key] || '')}">` : ''}
+          ${id && d.names ? (() => { const hid = !!b.options?.['hide_' + s.key]; return `<div class="nmrow">
+            <input class="nm" type="text" maxlength="16" data-nm="${i}:${s.key}" placeholder="${hid ? 'kein Name am C64' : 'Name am C64 (optional)'}" value="${hid ? '' : esc(b.options?.['name_' + s.key] || '')}" ${hid ? 'disabled' : ''}>
+            <label class="hide" title="Am C64 keinen Namen anzeigen, nur den Wert"><input type="checkbox" data-hide="${i}:${s.key}" ${hid ? 'checked' : ''}>ohne Namen</label>
+          </div>`; })() : ''}
         </div>`;
       }).join('')}</div>${opts}
     </div>`;
@@ -309,10 +315,20 @@ function renderBlocks() {
       setDirty();
     };
   });
+  box.querySelectorAll('[data-hide]').forEach(cb => {
+    cb.closest('label').addEventListener('click', ev => ev.stopPropagation());
+    cb.onchange = () => {
+      const [i, k] = cb.dataset.hide.split(':'); const b = p.blocks[+i];
+      b.options = b.options || {};
+      if (cb.checked) b.options['hide_' + k] = '1'; else delete b.options['hide_' + k];
+      setDirty(); renderBlocks();
+    };
+  });
   box.querySelectorAll('[data-clear]').forEach(btn => btn.onclick = ev => {
     ev.stopPropagation();
     const [i, k] = btn.dataset.clear.split(':'); delete p.blocks[+i].slots[k];
     if (p.blocks[+i].options) delete p.blocks[+i].options['name_' + k];
+    if (p.blocks[+i].options) delete p.blocks[+i].options['hide_' + k];
     setDirty(); renderBlocks();
   });
 

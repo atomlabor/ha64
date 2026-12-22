@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.2
+- „ohne Namen“ neben dem Feld „Name am C64“: der C64 zeigt dann nur den Wert, zum Beispiel wenn alle
+  drei Messwerte zu einem Gerät gehören und die Einheit schon im Wert steht
+
+
 ## 1.2.1
 - Ist das WiC64 nicht eingeloggt, fragt der C64 beim Schalten gleich nochmal ohne Token. So steht unten,
   warum nicht geschaltet wurde, statt nur ein rotes x.

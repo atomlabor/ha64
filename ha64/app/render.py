@@ -122,6 +122,12 @@ class Ctx:
         st = self.s(eid)
         return st.get('attributes', {}).get('friendly_name') or fallback or (eid or '')
 
+    def label(self, opts, key, eid):
+        """Name shown at the C64: hidden ('hide_<slot>'), own short name, or HA's name."""
+        if opts.get(f'hide_{key}'):
+            return ''
+        return opts.get(f'name_{key}') or self.name(eid)
+
 
 # ------------------------------------------------------------ block drawers
 
@@ -167,7 +173,7 @@ def b_sensoren(sc, y, slots, opts, c):
         x = 2 + i * 12
         v = fnum(st.get('state'))
         sc.icon(y, x, icon, col)
-        sc.text(y, x + 3, fit(opts.get(f'name_{key}') or c.name(eid), 9), LBLUE)
+        sc.text(y, x + 3, fit(c.label(opts, key, eid), 9), LBLUE)
         val = f'{num(v) if unit == "°" else vfmt(v)}{unit}' if v is not None else fit(st.get('state', '--'), 9)
         sc.text(y + 1, x + 3, fit(val, 9), WHITE)
         if rng and v is not None:
@@ -183,7 +189,7 @@ def b_personen(sc, y, slots, opts, c):
         home = st.get('state') == 'home'
         x = 2 + i * 9
         sc.icon(y, x, 'person', LGREEN if home else DGREY)
-        sc.text(y, x + 2, fit(opts.get(f'name_p{i + 1}') or c.name(eid), 7), WHITE if home else GREY)
+        sc.text(y, x + 2, fit(c.label(opts, f'p{i + 1}', eid), 7), WHITE if home else GREY)
         where = 'da' if home else ('weg' if st.get('state') in ('not_home', None, '') else st.get('state'))
         sc.text(y + 1, x + 2, fit(where, 7), LGREEN if home else GREY)
 
@@ -249,7 +255,7 @@ def b_status(sc, y, slots, opts, c):
         else:
             for k in range(4):
                 sc.put(y + k // 2, x + k % 2, G['q15'], col)
-        sc.text(y, x + 3, fit(opts.get(f'name_{key}') or c.name(eid), 14), LBLUE)
+        sc.text(y, x + 3, fit(c.label(opts, key, eid), 14), LBLUE)
         sc.text(y + 1, x + 3, fit(_state_text(st), 14), col if col not in (GREY, DGREY) else LGREY)
 
 
@@ -369,7 +375,7 @@ def b_schalter(sc, y, slots, opts, c):
             sc.text(row, x + 2, '>>', YELLOW)
         else:
             sc.pill(row, x + 2, on)
-        sc.text(row, x + 5, fit(opts.get(f'name_t{i + 1}') or c.name(eid), 12),
+        sc.text(row, x + 5, fit(c.label(opts, f't{i + 1}', eid), 12),
                 GREY if dead else WHITE if on else LGREY)
 
 
@@ -398,7 +404,7 @@ def b_verlauf(sc, y, slots, opts, c):
         sc.text(y + 3, 2 + k, label, GREY)
     st = c.s(eid)
     unit = st.get('attributes', {}).get('unit_of_measurement', '') or ''
-    sc.text(y, 28, fit(opts.get('name_sensor') or c.name(eid), 10), LBLUE)
+    sc.text(y, 28, fit(c.label(opts, 'sensor', eid), 10), LBLUE)
     sc.text(y + 1, 28, fit(f'{_state_text(st)}', 10), WHITE)
     if nums:
         mx, mn = max(nums), min(nums)
@@ -427,7 +433,7 @@ def b_zeile(sc, y, slots, opts, c):
     if not eid:
         return
     st = c.s(eid)
-    name = fit(opts.get('name_entity') or c.name(eid), 22)
+    name = fit(c.label(opts, 'entity', eid), 22)
     sc.text(y, 2, name, LBLUE)
     val = fit(_state_text(st), 36 - len(name))
     sc.text(y, 38 - len(val), val, WHITE)
