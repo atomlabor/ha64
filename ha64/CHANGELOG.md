@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.4.0
+
+Neu:
+
+- Schlägt der WiC64-Login fehl, steht der Grund unten am C64 und auf der Einrichtungsseite, zum Beispiel
+  „WiC64 ohne Auth-Key: neu einloggen“. **Dafür `ha64.prg` neu auf den C64 laden.**
+- Seiten lassen sich mit **←** **→** verschieben und mit **Seite kopieren** verdoppeln.
+
+Behoben:
+
+- Ein angetippter Platz blieb beim Seitenwechsel ausgewählt, die nächste Entität landete dann im falschen Baustein.
+- Ein Tastendruck konnte doppelt schalten (an und gleich wieder aus), wenn die Antwort verloren ging. **Dafür `ha64.prg` neu auf den C64 laden.**
+- Zweiter Schalter-Baustein auf einer Seite: Er zeigte Nummern, die nichts schalteten. Jetzt gilt jede Taste 1–8 pro Seite einmal, z. B. 1–4 oben und 5–8 unten.
+- Fehlgeschlagenes Schalten zeigt nicht mehr „Home Assistant nicht erreichbar“, sondern eine kurze Meldung unter der Seite.
+- Nach einem Abruffehler blieben Vorhersage, Termine, Verlauf oder Einkaufsliste bis zu 30 Minuten leer. Jetzt neuer Versuch nach 30 Sekunden.
+- Einkaufsliste: „+n mehr“ überschreibt den sechsten Eintrag nicht mehr.
+- „offline“ statt abgeschnittenem „unavailable“ bei Messwerten und Personen.
+- Laufende mehrtägige Termine stehen unter „heute“ statt unter ihrem Starttag.
+- Verschobene erste Bausteine behalten eine Überschrift.
+- Kaputte Anfragen werden sauber abgewiesen, gleichzeitiges Speichern schlägt nicht mehr fehl.
+
 ## 1.3.0
 - Layout feiner einstellen: pro Baustein „Abstand davor“ (bis 3 Leerzeilen) und „Trennlinie“ (mit Überschrift
   oder keine). So rücken Bausteine weiter auseinander oder stehen ohne Linie direkt untereinander, etwa mehrere

@@ -52,7 +52,8 @@ So sieht es auf einem echten C64 aus (Termine unkenntlich gemacht):
 - Jeder Baustein außer dem ersten bekommt eine Überschrift, die du ändern kannst
 - Lange Namen kürzt du mit dem Feld „Name am C64“ unter der Entität (bei Messwerten, Personen, Zuständen, Schaltern, Verlauf und Textzeile). Mit „ohne Namen“ zeigt der C64 nur den Wert
 - Unter jedem Baustein stellst du „Abstand davor“ (bis 3 Leerzeilen) und „Trennlinie“ (mit Überschrift oder keine) ein
-- Weitere Seiten mit **+ Seite** (bis zu 9)
+- Weitere Seiten mit **+ Seite** (bis zu 9). Mit **←** **→** verschiebst du die offene Seite, **Seite kopieren**
+  verdoppelt sie
 - Die Vorschau zeigt sofort, wie es am C64 aussieht. **Speichern** nicht vergessen.
 
 Eine Seite hat 23 Zeilen. Zwischen zwei Bausteinen steht eine Zeile mit der Überschrift.
@@ -122,6 +123,7 @@ Passwort. Daraus folgt:
   Einrichtungsseite und lässt sich mit einem Klick freigeben. Voraussetzung: WiC64-Firmware 2.2.0 oder neuer und
   im [WiC64-Portal](https://wic64.net) eingeloggt (nach dem Flashen einmal neu einloggen). Fürs reine Anzeigen braucht
   es keinen Login, das Token wird nur beim Schalten angehängt.
+  Klappt der Login nicht, steht der Grund unten am C64 und auf der Einrichtungsseite.
 - **Ohne Login** kann jeder in deinem Heimnetz die Schalter bedienen, die du auf deine Seiten gelegt hast, sonst nichts.
 - Was auf deinen Seiten steht, kann jeder im Heimnetz abrufen.
 - **Port 8064 nie ins Internet freigeben**, auch nicht über einen Tunnel.

@@ -8,7 +8,7 @@ Two HTTP servers in one process:
 As Home Assistant app it talks to HA through the Supervisor, no token needed.
 Standalone: set HA_URL and HA_TOKEN (long-lived access token).
 """
-import base64, copy, datetime, json, os, threading, time, urllib.error, urllib.parse, urllib.request
+import base64, copy, datetime, json, os, re, threading, time, urllib.error, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import render
@@ -25,6 +25,15 @@ VERIFY_URL = os.environ.get('WIC64_VERIFY_URL', 'https://wic64.net/api/auth/v1/v
 
 def log(*a):
     print(*a, flush=True)
+
+
+# why the WiC64 could not create a login token: (part of its message, C64 footer, setup page)
+WIC64_ERRORS = [
+    ('auth key', 'WiC64 ohne Auth-Key: neu einloggen',
+     'Dem WiC64 fehlt der Auth-Key. Am C64 im WiC64-Portal ab- und wieder anmelden.'),
+    ('time not sync', 'WiC64: Uhrzeit noch nicht gesetzt',
+     'Das WiC64 hat noch keine Uhrzeit. Kurz warten und die Taste nochmal drücken.'),
+]
 
 
 # ------------------------------------------------------------ HA API
@@ -66,12 +75,15 @@ class HA:
         q = urllib.parse.urlencode({
             'start': now.strftime('%Y-%m-%dT%H:%M:%S'),
             'end': (now + datetime.timedelta(days=days)).strftime('%Y-%m-%dT23:59:59')})
-        out = []
+        out, errors = [], []
         for cal in cals:
             try:
                 out += self.call(f'/calendars/{cal}?{q}') or []
             except Exception as e:
                 log('calendar', cal, e)
+                errors.append(e)
+        if cals and len(errors) == len(cals):
+            raise errors[-1]  # nothing to show, but don't pretend there are no events
         out.sort(key=render._ev_start)
         seen, res = set(), []
         for e in out:
@@ -127,6 +139,14 @@ class HA:
 
 
 # ------------------------------------------------------------ layout
+def as_dict(x):
+    return x if isinstance(x, dict) else {}
+
+
+def as_list(x):
+    return x if isinstance(x, list) else []
+
+
 def default_layout(states):
     def first(prefix, prefer=(), n=1):
         ids = sorted(e for e in states if e.startswith(prefix))
@@ -146,7 +166,7 @@ def default_layout(states):
               and states[e].get('state') in ('on', 'off')
               and not any(w in e for w in ('indicator', 'matrix', 'status', 'led_', 'summer', 'buzzer'))][:8]
     players = first('media_player.', prefer=('spotify',))
-    p1 = [{'type': 'uhr', 'slots': {'weather': (weather or [None])[0], 'temp': (outdoor or [None])[0]}}]
+    p1 = [{'type': 'uhr', 'label': 'Uhr & Wetter', 'slots': {'weather': (weather or [None])[0], 'temp': (outdoor or [None])[0]}}]
     if rooms:
         p1.append({'type': 'sensoren', 'label': 'Raumklima',
                    'slots': {f's{i + 1}': e for i, e in enumerate(rooms[:3])}})
@@ -176,22 +196,24 @@ def default_layout(states):
 
 def clean_layout(lay):
     """Accept only known structure from the setup page."""
+    lay = as_dict(lay)
     out = {'version': 1, 'title': str(lay.get('title', 'HA64'))[:24],
            'allow_toggle': bool(lay.get('allow_toggle')),
            'toggle_auth': 'wic64' if lay.get('toggle_auth') == 'wic64' else 'none',
-           'auth_users': [str(u).strip()[:40] for u in (lay.get('auth_users') or []) if str(u).strip()][:20],
+           'auth_users': [str(u).strip()[:40] for u in as_list(lay.get('auth_users')) if str(u).strip()][:20],
            'auth_host': str(lay.get('auth_host') or '').strip()[:100],
            'pages': []}
-    for p in (lay.get('pages') or [])[:9]:
+    for p in as_list(lay.get('pages'))[:9]:
         blocks = []
-        for b in (p.get('blocks') or []):
+        for b in as_list(as_dict(p).get('blocks')):
+            b = as_dict(b)
             t = b.get('type')
-            if t not in render.BLOCKS:
+            if not isinstance(t, str) or t not in render.BLOCKS:
                 continue
             keys = [k for k, _, _ in render.BLOCKS[t]['slots']]
             blocks.append({'type': t, 'label': str(b.get('label') or '')[:20],
-                           'slots': {k: str(v) for k, v in (b.get('slots') or {}).items() if k in keys and v},
-                           'options': {str(k): str(v)[:24] for k, v in (b.get('options') or {}).items()}})
+                           'slots': {k: str(v) for k, v in as_dict(b.get('slots')).items() if k in keys and v},
+                           'options': {str(k): str(v)[:24] for k, v in as_dict(b.get('options')).items()}})
             if render.rows_used({'blocks': blocks}) > render.CONTENT_ROWS:
                 blocks.pop()
                 break
@@ -207,7 +229,9 @@ class App:
         self.ha = HA()
         self.cache = {}
         self.seen = []
+        self.wic_error = None  # last reason the WiC64 itself gave for a missing token
         self.lock = threading.Lock()
+        self.save_lock = threading.Lock()
         self.tz = None
         try:
             from zoneinfo import ZoneInfo
@@ -229,7 +253,10 @@ class App:
     def load_layout(self):
         try:
             with open(LAYOUT_FILE) as f:
-                return clean_layout(json.load(f))
+                lay = json.load(f)
+            if not isinstance(lay, dict):
+                raise ValueError('kein Layout')
+            return clean_layout(lay)
         except (OSError, ValueError):
             pass
         try:
@@ -243,22 +270,25 @@ class App:
     def save_layout(self, lay):
         lay = clean_layout(lay)
         tmp = LAYOUT_FILE + '.tmp'
-        with open(tmp, 'w') as f:
-            json.dump(lay, f, indent=1, ensure_ascii=False)
-        os.replace(tmp, LAYOUT_FILE)
-        self.layout = lay
+        with self.save_lock:
+            with open(tmp, 'w') as f:
+                json.dump(lay, f, indent=1, ensure_ascii=False)
+            os.replace(tmp, LAYOUT_FILE)
+            self.layout = lay
         return lay
 
     def cached(self, key, ttl, fn):
         with self.lock:
             t, v = self.cache.get(key, (0, None))
         if time.time() - t > ttl:
+            stamp = None
             try:
                 v = fn()
-            except Exception as e:
+            except Exception as e:  # keep the old value and ask again in 30 s, not after the full ttl
                 log(key, e)
+                stamp = time.time() - max(ttl - 30, 0)
             with self.lock:
-                self.cache[key] = (time.time(), v)
+                self.cache[key] = (stamp or time.time(), v)
         return v
 
     def ctx(self, states, now):
@@ -282,7 +312,7 @@ class App:
 
         return render.Ctx(states, now, forecast, events, todo, history)
 
-    def screen(self, page, key, layout=None, assertion=None, ultimate=False):
+    def screen(self, page, key, layout=None, assertion=None, ultimate=False, wic_error=''):
         lay = layout or self.layout
         now = self.now()
         msg = ''
@@ -297,15 +327,23 @@ class App:
                     if lay.get('toggle_auth') == 'wic64':
                         if ultimate:
                             ok, who = False, 'Am Ultimate ohne WiC64 kein Login'
+                        elif wic_error and not assertion:
+                            ok, who = False, self.no_token(wic_error)
                         else:
+                            if assertion and '%' not in assertion:
+                                self.wic_error = None
                             ok, who = self.check_wic64(assertion)
                     if ok:
-                        self.ha.toggle(ents[idx])
-                        st = self.ha.states().get(ents[idx], {})
-                        msg = f"{st.get('attributes', {}).get('friendly_name', ents[idx])} geschaltet"
-                        if who:
-                            msg += f' ({who})'
-                        time.sleep(0.6)
+                        try:
+                            self.ha.toggle(ents[idx])
+                            st = self.ha.states().get(ents[idx], {})
+                            msg = f"{st.get('attributes', {}).get('friendly_name', ents[idx])} geschaltet"
+                            if who:
+                                msg += f' ({who})'
+                            time.sleep(0.6)
+                        except Exception as e:  # keep the page, only say that switching failed
+                            log('toggle', ents[idx], e)
+                            msg = 'Schalten fehlgeschlagen'
                     else:
                         msg = who
             states = self.ha.states()
@@ -343,6 +381,17 @@ class App:
         """Host the WiC64 assertion is bound to: the address the C64 program connects to."""
         h = (self.layout.get('auth_host') or self.ip or '').strip().lower()
         return h.split(':')[0]
+
+    def no_token(self, reason):
+        """The C64 sends the WiC64's status message (lower case, '_' for space). Returns the footer text."""
+        raw = ' '.join(reason.replace('_', ' ').lower().split())[:39]
+        log('wic64: no token:', raw)
+        short, long = f'WiC64: {raw[:27]}', f'Das WiC64 meldet: {raw}'
+        for part, s, l in WIC64_ERRORS:
+            if part in raw:
+                short, long = s, l
+        self.wic_error = {'text': long, 'time': self.now().strftime('%d.%m. %H:%M')}
+        return short
 
     def check_wic64(self, assertion):
         """Verify a %auth assertion at wic64.net. Returns (ok, message)."""
@@ -394,6 +443,19 @@ class App:
 
 
 APP = None
+HOST_RE = re.compile(r'(\[[0-9a-fA-F:]+\]|[A-Za-z0-9._-]+)(:\d{1,5})?')
+
+
+def good_host(h):
+    """host[:port] as it may be written into the C64 program."""
+    m = HOST_RE.fullmatch(h or '')
+    return bool(m) and len(h) <= 170 and 0 < int((m.group(2) or ':80')[1:]) < 65536
+
+
+def fallback_host():
+    if not APP.ip:
+        raise ValueError('Eigene Adresse unbekannt')
+    return f'{APP.ip}:{APP.port}'
 
 
 class Base(BaseHTTPRequestHandler):
@@ -412,12 +474,26 @@ class Base(BaseHTTPRequestHandler):
     def json(self, obj, code=200):
         self.reply(json.dumps(obj, ensure_ascii=False), 'application/json; charset=utf-8', code)
 
+    def guard(self, fn):
+        """Broken requests get an answer instead of a dropped connection."""
+        try:
+            fn()
+        except ValueError as e:
+            self.reply(str(e), 'text/plain; charset=utf-8', 400)
+
     def log_message(self, fmt, *args):
         log('%s %s' % (self.address_string(), fmt % args))
 
 
 class C64Handler(Base):
     def do_GET(self):
+        self.guard(self.get)
+
+    def program_host(self):
+        h = self.headers.get('Host')
+        return h if good_host(h) else fallback_host()
+
+    def get(self):
         u = urllib.parse.urlparse(self.path)
         if u.path == '/s':
             q = urllib.parse.parse_qs(u.query)
@@ -425,17 +501,17 @@ class C64Handler(Base):
             key = q.get('k', ['0'])[0][:1]
             assertion = q.get('a', [''])[0]
             self.reply(APP.screen(int(page) if page.isdigit() else 1, key, assertion=assertion,
-                                  ultimate='u' in q), 'application/octet-stream')
+                                  ultimate='u' in q, wic_error=q.get('e', [''])[0][:39]),
+                       'application/octet-stream')
         elif u.path in ('/ha64.prg', '/ha64'):
-            host = self.headers.get('Host') or f'{APP.ip}:{APP.port}'
-            self.reply(APP.client_prg(host), 'application/octet-stream',
+            self.reply(APP.client_prg(self.program_host()), 'application/octet-stream',
                        extra={'Content-Disposition': 'attachment; filename="ha64.prg"'})
         elif u.path in ('/ha64u.prg', '/ha64u'):
-            host = self.headers.get('Host') or f'{APP.ip}:{APP.port}'
-            self.reply(APP.client_prg_u(host), 'application/octet-stream',
+            self.reply(APP.client_prg_u(self.program_host()), 'application/octet-stream',
                        extra={'Content-Disposition': 'attachment; filename="ha64u.prg"'})
         else:
-            host = self.headers.get('Host', f'IP:{PORT}')
+            host = self.headers.get('Host')
+            host = host if good_host(host) else f'IP:{PORT}'
             self.reply(f'HA64 laeuft.\nC64-Programm: http://{host}/ha64.prg\n', 'text/plain; charset=utf-8')
 
 
@@ -447,8 +523,14 @@ class SetupHandler(Base):
         return True
 
     def do_GET(self):
-        if not self.allowed():
-            return
+        if self.allowed():
+            self.guard(self.get)
+
+    def do_POST(self):
+        if self.allowed():
+            self.guard(self.post)
+
+    def get(self):
         u = urllib.parse.urlparse(self.path)
         if u.path in ('/', '/index.html'):
             with open(os.path.join(HERE, 'web', 'index.html'), 'rb') as f:
@@ -461,12 +543,14 @@ class SetupHandler(Base):
                 ents, err = [], str(e)
             self.json({'layout': APP.layout, 'blocks': render.block_defs(), 'entities': ents,
                        'max_rows': render.CONTENT_ROWS, 'ip': APP.ip, 'port': APP.port, 'error': err,
-                       'seen': APP.seen, 'auth_host': APP.auth_host()})
+                       'seen': APP.seen, 'auth_host': APP.auth_host(), 'wic_error': APP.wic_error})
         elif u.path == '/api/seen':
-            self.json({'seen': APP.seen, 'auth_host': APP.auth_host()})
+            self.json({'seen': APP.seen, 'auth_host': APP.auth_host(), 'wic_error': APP.wic_error})
         elif u.path in ('/api/prg', '/api/prgu'):
             q = urllib.parse.parse_qs(u.query)
-            host = q.get('host', [f'{APP.ip}:{APP.port}'])[0]
+            host = q.get('host', [''])[0] or fallback_host()
+            if not good_host(host):
+                raise ValueError('ungueltige Adresse')
             if u.path == '/api/prgu':
                 self.reply(APP.client_prg_u(host), 'application/octet-stream',
                            extra={'Content-Disposition': 'attachment; filename="ha64u.prg"'})
@@ -476,30 +560,38 @@ class SetupHandler(Base):
         else:
             self.reply('not found', 'text/plain', 404)
 
-    def do_POST(self):
-        if not self.allowed():
-            return
+    def post(self):
         n = int(self.headers.get('Content-Length') or 0)
+        if not 0 <= n <= 512 * 1024:
+            return self.json({'error': 'Anfrage zu gross'}, 400)
         try:
-            body = json.loads(self.rfile.read(min(n, 512 * 1024)) or b'{}')
+            body = json.loads(self.rfile.read(n) or b'{}')
         except ValueError:
             return self.json({'error': 'kein JSON'}, 400)
+        if not isinstance(body, dict):
+            return self.json({'error': 'kein Objekt'}, 400)
         u = urllib.parse.urlparse(self.path)
         if u.path == '/api/layout':
+            if not isinstance(body.get('pages'), list):  # never overwrite the layout with garbage
+                return self.json({'error': 'kein Layout'}, 400)
             lay = APP.save_layout(body)
             self.json({'ok': True, 'layout': lay})
         elif u.path == '/api/preview':
             lay = clean_layout(body.get('layout') or APP.layout)
-            data = APP.screen(int(body.get('page') or 1), '0', layout=lay)
+            page = str(body.get('page') or 1)
+            data = APP.screen(int(page) if page.isdigit() else 1, '0', layout=lay)
             self.json({'data': base64.b64encode(data).decode()})
         else:
             self.json({'error': 'unbekannt'}, 404)
 
 
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+    request_queue_size = 64  # the default of 5 drops connections when several arrive at once
+
+
 def serve(port, handler):
-    srv = ThreadingHTTPServer(('0.0.0.0', port), handler)
-    srv.daemon_threads = True
-    srv.serve_forever()
+    Server(('0.0.0.0', port), handler).serve_forever()
 
 
 if __name__ == '__main__':

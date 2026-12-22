@@ -8,7 +8,8 @@ Home-Assistant-Dashboard für den Commodore 64 mit dem WLAN-Modul WiC64.
    (oder **Web-UI öffnen**).
 2. Beim ersten Start legt HA64 schon eine Seite aus deinen Entitäten an.
 3. Bausteine von rechts in die Seite ziehen, Entitäten von links in die Plätze ziehen.
-   Auf dem Handy: Entität antippen, dann den Platz antippen.
+   Auf dem Handy: Entität antippen, dann den Platz antippen. Weitere Seiten legst du mit **+ Seite** oder
+   **Seite kopieren** an und sortierst sie mit **←** **→**.
 4. **Speichern**. Die Vorschau zeigt, wie es am C64 aussieht.
 
 ## Am C64
@@ -37,6 +38,8 @@ Schalten vom C64 ist darum standardmäßig aus.
 
 Empfohlen: Stell unter „Wer darf schalten?“ **Nur freigegebene WiC64-Benutzer** ein. Dann prüft HA64 bei jedem
 Tastendruck 1–8 das Login-Token des WiC64 bei wic64.net (Firmware 2.2.0, im WiC64-Portal eingeloggt).
+Klappt der Login nicht, steht der Grund unten am C64 und auf der Einrichtungsseite. Bei „ohne Auth-Key“ im
+WiC64-Portal ab- und wieder anmelden.
 Ohne diese Einstellung kann jeder in deinem Heimnetz die Schalter auf den Seiten bedienen.
 Gib Port 8064 nie ins Internet frei.
 

@@ -59,14 +59,17 @@ crom:   lda $d800,x
 
 main:   lda #0
         sta noau
+        sta msglen
         jsr fetch
-        lda bad           ; mit %auth fehlgeschlagen (z. B. WiC64 nicht
-        beq fok           ; eingeloggt)? Dann ohne Token nochmal, damit der
-        lda key           ; Server sagen kann, warum nicht geschaltet wird.
-        cmp #$31
-        bcc fok
+        lda status        ; Status 2 = das WiC64 hat die Anfrage gar nicht
+        cmp #2            ; abgeschickt (z. B. %auth ohne Login). Nur dann ohne
+        bne fok           ; Token nochmal, damit der Server sagen kann, warum
+        lda key           ; nicht geschaltet wird. Bei anderen Fehlern kann er
+        cmp #$31          ; schon geschaltet haben, ein zweiter Versuch wuerde
+        bcc fok           ; dann gleich wieder zurueckschalten.
         cmp #$39
         bcs fok
+        jsr getmsg        ; Grund beim WiC64 holen, er geht an den Server
         inc noau
         jsr fetch
 fok:
@@ -170,7 +173,25 @@ noauth: lda #$70          ; p
         lda key
         sta url,x
         inx
-        stx req+2         ; Laenge der URL
+        ldy #0
+        cpy msglen
+        beq noerr
+        lda #$26          ; &e=<Fehlergrund vom WiC64>
+        sta url,x
+        inx
+        lda #$65
+        sta url,x
+        inx
+        lda #$3d
+        sta url,x
+        inx
+cmsg:   lda msg,y
+        sta url,x
+        inx
+        iny
+        cpy msglen
+        bne cmsg
+noerr:  stx req+2         ; Laenge der URL
         lda #0
         sta req+3
         lda #$52          ; R
@@ -182,92 +203,13 @@ noauth: lda #$70          ; p
         adc #4
         sta total
         lda #0
-        sta bad
+        sta status
         lda #42           ; * oben rechts = laedt
         sta $0427
         lda #1
         sta $d827
-        sei
-        lda $dd0d         ; FLAG2 loeschen
-        lda $dd02
-        ora #$04
-        sta $dd02         ; PA2 Ausgang
-        lda $dd00
-        ora #$04
-        sta $dd00         ; PA2 high: ESP soll empfangen
-        lda #$ff
-        sta $dd03         ; Userport Ausgang
-        ldx #0
-send:   lda req,x
-        sta $dd01
-        jsr hs
-        bcs fail
-        inx
-        cpx total
-        bne send
-        lda #0
-        sta $dd03         ; Userport Eingang
-        lda $dd00
-        and #$fb
-        sta $dd00         ; PA2 low: bereit zum Empfang
-        lda #12           ; bis ca. 12 s auf HTTP-Antwort warten
-        jsr hsn
-        bcs fail
-        lda $dd01         ; Quittung an ESP
-        jsr hs
-        bcs fail
-        lda $dd01
-        sta status
-        jsr hs
-        bcs fail
-        lda $dd01
-        sta remlo
-        sta sizlo
-        jsr hs
-        bcs fail
-        lda $dd01
-        sta remhi
-        sta sizhi
-        lda #<buf
-        sta ptr
-        lda #>buf
-        sta ptr+1
-rcv:    lda remlo
-        ora remhi
-        beq done
-        jsr hs
-        bcs fail
-        lda $dd01
-        ldy ptr+1
-        cpy #$d0          ; nie ueber $cfff hinaus schreiben
-        bcs skip
-        ldy #0
-        sta (ptr),y
-skip:   inc ptr
-        bne dec16
-        inc ptr+1
-dec16:  lda remlo
-        bne declo
-        dec remhi
-declo:  dec remlo
-        jmp rcv
-
-fail:   jsr fin
-err:    lda #1
-        sta bad
-        lda #24           ; rotes x oben rechts = Fehler
-        sta $0427
-        lda #2
-        sta $d827
-        rts
-
-fin:    lda #0
-        sta $dd03
-        lda $dd0d
-        cli
-        rts
-
-done:   jsr fin
+        jsr xfer
+        bcs err
         lda status
         bne err
         lda sizlo
@@ -315,6 +257,136 @@ cgly:   lda buf+2000,x
         sta pages
         rts
 
+err:    lda #24           ; rotes x oben rechts = Fehler
+        sta $0427
+        lda #2
+        sta $d827
+        rts
+
+; ---- Grund des letzten Fehlers holen (WiC64-Befehl $2A) ------
+; Antwort: bis zu 39 Zeichen, mit Nutzlast 1 alle Buchstaben als $41-$5A.
+getmsg: lda #$52
+        sta req
+        lda #$2a
+        sta req+1
+        lda #1
+        sta req+2
+        sta req+4
+        lda #0
+        sta req+3
+        lda #5
+        sta total
+        jsr xfer
+        bcs gmend
+        lda status
+        bne gmend
+        ldx #0
+gm1:    cpx sizlo
+        beq gmset
+        cpx #39
+        beq gmset
+        lda buf,x
+        beq gmset
+        cmp #$2d          ; - . Ziffern und Buchstaben bleiben, alles andere
+        bcc gmsub         ; (auch Leerzeichen) wird _, damit die URL heil bleibt
+        cmp #$2f
+        bcc gmput
+        cmp #$30
+        bcc gmsub
+        cmp #$3a
+        bcc gmput
+        cmp #$41
+        bcc gmsub
+        cmp #$5b
+        bcc gmput
+gmsub:  lda #$5f
+gmput:  sta msg,x
+        inx
+        bne gm1
+gmset:  stx msglen
+gmend:  rts
+
+; ---- Anfrage ab req senden (total Bytes), Antwort nach buf ----
+; C=1 bei Timeout, sonst status und sizlo/sizhi gesetzt
+xfer:   sei
+        lda $dd0d         ; FLAG2 loeschen
+        lda $dd02
+        ora #$04
+        sta $dd02         ; PA2 Ausgang
+        lda $dd00
+        ora #$04
+        sta $dd00         ; PA2 high: ESP soll empfangen
+        lda #$ff
+        sta $dd03         ; Userport Ausgang
+        ldx #0
+send:   lda req,x
+        sta $dd01
+        jsr hs
+        bcs fail
+        inx
+        cpx total
+        bne send
+        lda #0
+        sta $dd03         ; Userport Eingang
+        lda $dd00
+        and #$fb
+        sta $dd00         ; PA2 low: bereit zum Empfang
+        lda #12           ; bis ca. 12 s auf HTTP-Antwort warten
+        jsr hsn
+        bcs fail
+        lda $dd01         ; Quittung an ESP
+        jsr hs
+        bcs fail
+        lda $dd01
+        sta status
+        jsr hs
+        bcs fail
+        lda $dd01
+        sta remlo
+        sta sizlo
+        jsr hs
+        bcs fail
+        lda $dd01
+        sta remhi
+        sta sizhi
+        lda #<buf
+        sta ptr
+        lda #>buf
+        sta ptr+1
+rcv:    lda remlo
+        ora remhi
+        beq xok
+        jsr hs
+        bcs fail
+        lda $dd01
+        ldy ptr+1
+        cpy #$d0          ; nie ueber $cfff hinaus schreiben
+        bcs skip
+        ldy #0
+        sta (ptr),y
+skip:   inc ptr
+        bne dec16
+        inc ptr+1
+dec16:  lda remlo
+        bne declo
+        dec remhi
+declo:  dec remlo
+        jmp rcv
+
+fail:   jsr fin
+        sec
+        rts
+
+xok:    jsr fin
+        clc
+        rts
+
+fin:    lda #0
+        sta $dd03
+        lda $dd0d
+        cli
+        rts
+
 ; ---- Handshake abwarten (FLAG2 = Bit 4 in $dd0d) -------------
 ; hs: ca. 2 s Timeout, hsn: A = Timeout in Sekunden. C=1 Timeout
 hs:     lda #2
@@ -348,8 +420,9 @@ remhi:  .byte 0
 sizlo:  .byte 0
 sizhi:  .byte 0
 t2:     .byte 0
-bad:    .byte 0
 noau:   .byte 0
+msglen: .byte 0
+msg:    .fill 39, 0
 
 ; ---- Anfrage, wird vom Server beim Download eingetragen -------
 authq:  .text "a=%auth&"

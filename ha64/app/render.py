@@ -62,7 +62,7 @@ BLOCKS = {
     },
     'schalter': {
         'name': 'Schalter', 'height': 4,
-        'help': 'Bis zu acht Schalter, am C64 mit den Tasten 1-8 bedienbar',
+        'help': 'Bis zu acht Schalter, am C64 mit den Tasten 1-8 bedienbar. Jede Taste gilt pro Seite nur einmal',
         'slots': [(f't{i}', f'Taste {i}', TOGGLE_DOMAINS) for i in range(1, 9)],
     },
     'verlauf': {
@@ -130,6 +130,7 @@ class Ctx:
         self.events = events or (lambda cals: None)
         self.todo = todo or (lambda e: None)
         self.history = history or (lambda e: None)
+        self.keys = [None] * 8  # entity behind key 1-8 on the page being drawn
 
     def s(self, eid):
         return self.states.get(eid or '', {})
@@ -190,7 +191,8 @@ def b_sensoren(sc, y, slots, opts, c):
         v = fnum(st.get('state'))
         sc.icon(y, x, icon, col)
         sc.text(y, x + 3, fit(c.label(opts, key, eid), 9), LBLUE)
-        val = f'{num(v) if unit == "°" else vfmt(v)}{unit}' if v is not None else fit(st.get('state', '--'), 9)
+        raw = st.get('state', '--')
+        val = f'{num(v) if unit == "°" else vfmt(v)}{unit}' if v is not None else STATE_DE.get(raw, raw)
         sc.text(y + 1, x + 3, fit(val, 9), WHITE)
         if rng and v is not None:
             sc.bar(y + 2, x, 10, (v - rng[0]) / (rng[1] - rng[0]), col)
@@ -206,7 +208,8 @@ def b_personen(sc, y, slots, opts, c):
         x = 2 + i * 9
         sc.icon(y, x, 'person', LGREEN if home else DGREY)
         sc.text(y, x + 2, fit(c.label(opts, f'p{i + 1}', eid), 7), WHITE if home else GREY)
-        where = 'da' if home else ('weg' if st.get('state') in ('not_home', None, '') else st.get('state'))
+        state = st.get('state')
+        where = 'da' if home else STATE_DE.get(state, state) if state else 'weg'
         sc.text(y + 1, x + 2, fit(where, 7), LGREEN if home else GREY)
 
 
@@ -304,6 +307,8 @@ def _ev_when(e, now):
         else:
             dd, tm = datetime.date.fromisoformat(v), 'ganzt.'
         delta = (dd - now.date()).days
+        if delta < 0:  # started on an earlier day and still running
+            return 'heute', tm if tm == 'ganzt.' else 'laeuft', 0
         day = 'heute' if delta == 0 else 'morgen' if delta == 1 else f'{DAYS[dd.weekday()]} {dd:%d.%m.}'
         return day, tm, delta
     except ValueError:
@@ -368,11 +373,13 @@ def b_vorhersage(sc, y, slots, opts, c):
 
 
 def toggle_entities(page):
-    """Entities behind keys 1-8 on this page (first switch block)."""
+    """Entities behind keys 1-8: per key the first switch block on the page that fills it."""
+    ents = [None] * 8
     for b in page.get('blocks', []):
         if b.get('type') == 'schalter':
-            return [b.get('slots', {}).get(f't{i}') for i in range(1, 9)]
-    return []
+            for i in range(8):
+                ents[i] = ents[i] or b.get('slots', {}).get(f't{i + 1}')
+    return ents
 
 
 def b_schalter(sc, y, slots, opts, c):
@@ -386,7 +393,8 @@ def b_schalter(sc, y, slots, opts, c):
         s = st.get('state', 'fehlt')
         on = s in ('on', 'open', 'opening', 'playing')
         dead = s in ('unavailable', 'unknown', 'fehlt')
-        sc.text(row, x, str(i + 1), LBLUE)
+        if c.keys[i] == eid:  # no digit if an earlier switch block already uses this key
+            sc.text(row, x, str(i + 1), LBLUE)
         if dom in ('script', 'scene'):
             sc.text(row, x + 2, '>>', YELLOW)
         else:
@@ -436,12 +444,13 @@ def b_einkauf(sc, y, slots, opts, c):
     elif not items:
         sc.text(y, 5, 'alles erledigt', LGREEN)
     else:
-        for i, it in enumerate(items[:6]):
+        shown = items if len(items) <= 6 else items[:5]  # sixth place: '+n mehr'
+        for i, it in enumerate(shown):
             row, x = y + i % 3, 5 if i < 3 else 22
             sc.put(row, x, 46, LGREEN)
             sc.text(row, x + 1, fit(it, 15), WHITE)
-        if len(items) > 6:
-            sc.text(y + 2, 31, f'+{len(items) - 6} mehr', GREY)
+        if len(items) > len(shown):
+            sc.text(y + 2, 23, f'+{len(items) - len(shown)} mehr', GREY)
 
 
 def b_zeile(sc, y, slots, opts, c):
@@ -477,7 +486,8 @@ def render_page(layout, page_no, ctx, message='', error=None):
         sc.text(8, 2, 'Home Assistant nicht erreichbar', LRED)
         sc.text(10, 2, fit(error, 36), GREY)
         return sc.bytes() + bytes([count])
-    toggles = any(toggle_entities(page)) and layout.get('allow_toggle')
+    ctx.keys = toggle_entities(page)
+    toggles = any(ctx.keys) and layout.get('allow_toggle')
     hint = []
     if toggles:
         hint.append('1-8 schalten')

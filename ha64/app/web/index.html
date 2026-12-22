@@ -263,9 +263,23 @@ function renderTabs() {
   t.innerHTML = L.pages.map((p, i) =>
     `<button class="${i === page ? 'on' : ''}" data-p="${i}">Seite ${i + 1}</button>`).join('')
     + (L.pages.length < 9 ? '<button id="addPage" title="Seite hinzufügen">+ Seite</button>' : '')
-    + (L.pages.length > 1 ? '<span class="spacer"></span><button id="delPage">Seite löschen</button>' : '');
+    + '<span class="spacer"></span>'
+    + (L.pages.length > 1 ? `<button data-move="-1" title="Seite nach vorne" ${page ? '' : 'disabled'}>←</button>
+       <button data-move="1" title="Seite nach hinten" ${page < L.pages.length - 1 ? '' : 'disabled'}>→</button>` : '')
+    + (L.pages.length < 9 ? '<button id="copyPage">Seite kopieren</button>' : '')
+    + (L.pages.length > 1 ? '<button id="delPage">Seite löschen</button>' : '');
   t.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { page = +b.dataset.p; renderAll(); schedulePreview(0); });
   if ($('addPage')) $('addPage').onclick = () => { L.pages.push({blocks: []}); page = L.pages.length - 1; setDirty(); renderAll(); };
+  t.querySelectorAll('[data-move]').forEach(b => b.onclick = () => {
+    const j = page + +b.dataset.move;
+    [L.pages[page], L.pages[j]] = [L.pages[j], L.pages[page]];
+    page = j; setDirty(); renderAll();
+  });
+  if ($('copyPage')) $('copyPage').onclick = () => {
+    L.pages.splice(page + 1, 0, JSON.parse(JSON.stringify(L.pages[page])));
+    page++; setDirty(); renderAll();
+    toast(`Kopie als Seite ${page + 1} eingefügt`);
+  };
   if ($('delPage')) $('delPage').onclick = () => {
     if (!confirm(`Seite ${page + 1} mit allen Bausteinen löschen?`)) return;
     L.pages.splice(page, 1); page = Math.max(0, page - 1); setDirty(); renderAll();
@@ -446,7 +460,7 @@ function addBlock(type, at) {
   const p = L.pages[page]; const d = def(type);
   const need = d.height + (p.blocks.length ? 1 : 0);
   if (rowsUsed(p) + need > S.max_rows) { toast('Kein Platz mehr auf dieser Seite. Neue Seite anlegen?', true); return; }
-  const b = {type, label: p.blocks.length ? d.name : '', slots: {}, options: {}};
+  const b = {type, label: d.name, slots: {}, options: {}};  // hidden while it is the first block
   if (at == null || at > p.blocks.length) p.blocks.push(b); else p.blocks.splice(at, 0, b);
   setDirty(); renderAll();
 }
@@ -506,8 +520,13 @@ function renderAuth() {
 }
 
 function renderSeen(seen) {
-  if (!seen.length) { $('seen').innerHTML = '<p>Noch kein Schaltversuch. Drück am C64 eine Taste 1–8, dann erscheint der Benutzer hier.</p>'; return; }
-  $('seen').innerHTML = '<p style="margin:8px 0 4px">Zuletzt am C64:</p>' + seen.slice().reverse().map(x =>
+  const e = S.wic_error;
+  const why = e ? `<p class="err">${esc(e.text)} <span style="opacity:.6">${esc(e.time)}</span></p>` : '';
+  if (!seen.length) {
+    $('seen').innerHTML = why || '<p>Noch kein Schaltversuch. Drück am C64 eine Taste 1–8, dann erscheint der Benutzer hier.</p>';
+    return;
+  }
+  $('seen').innerHTML = why + '<p style="margin:8px 0 4px">Zuletzt am C64:</p>' + seen.slice().reverse().map(x =>
     `<div style="display:flex;gap:6px;align-items:center;margin:3px 0">
       <span style="flex:1">${esc(x.username)} <span style="opacity:.6">${esc(x.time)}</span></span>
       ${x.allowed || (L.auth_users || []).map(u => u.toLowerCase()).includes(String(x.username).toLowerCase())
@@ -521,6 +540,7 @@ function renderSeen(seen) {
 }
 
 function renderAll() {
+  target = null;  // a slot picked before may be gone or belong to another page now
   renderTabs(); renderBlocks(); renderRows(); renderPalette(); renderAuth();
 }
 
@@ -606,7 +626,7 @@ $('authUsers').oninput = () => { L.auth_users = $('authUsers').value.split(',').
 $('authHost').oninput = () => { L.auth_host = $('authHost').value.trim(); setDirty(); };
 setInterval(async () => {
   if (document.hidden || L?.toggle_auth !== 'wic64') return;
-  try { const j = await (await fetch('api/seen')).json(); S.seen = j.seen; renderSeen(j.seen); } catch (e) {}
+  try { const j = await (await fetch('api/seen')).json(); S.seen = j.seen; S.wic_error = j.wic_error; renderSeen(j.seen); } catch (e) {}
 }, 5000);
 $('save').onclick = save;
 $('blocks').addEventListener('dragover', ev => {

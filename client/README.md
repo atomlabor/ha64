@@ -19,6 +19,12 @@ Die Buchstaben (Codes 0–127) kopiert das Programm beim Start aus dem Zeichen-R
 Das Programm setzt die URL bei jeder Abfrage neu zusammen:
 `<prefix>p=<seite>&k=<taste>`, bei den Tasten 1–8 zusätzlich `a=%auth&` davor. Das WiC64 (ab Firmware 2.2.0)
 ersetzt `%auth` durch ein Login-Token, das der Server bei wic64.net prüfen kann.
+Bricht das WiC64 die Anfrage selbst ab (Status 2, z. B. ohne Login), holt das Programm mit Befehl `$2A` den
+Grund vom WiC64 und schickt die Anfrage einmal ohne Token, mit dem Grund als `&e=<text>` (höchstens 39 Zeichen).
+Bei allen anderen Fehlern wiederholt es den Tastendruck nicht, sonst könnte er doppelt schalten.
+
+    python3 asm6502.py ha64.asm ha64.prg > labels.txt
+    python3 ../tools/sim_wic64.py ha64.prg labels.txt
 
 ## C64 Ultimate: ha64u.asm
 
