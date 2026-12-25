@@ -6,6 +6,10 @@
 &nbsp;[![Atomlabor Blog](https://img.shields.io/badge/Blog-blog.atomlabor.de-6c5eb5?style=flat)](https://blog.atomlabor.de)
 &nbsp;[![Build](https://github.com/atomlabor/ha64/actions/workflows/build.yml/badge.svg)](https://github.com/atomlabor/ha64/actions/workflows/build.yml)
 
+<p align="center">
+  <a href="#vibe-coded-openly-declared"><img src="docs/seal-en.svg" width="260" alt="Vibe coded, openly declared: AI as a tool, conceived and designed by humans, tested on real hardware"></a>
+</p>
+
 HA64 brings your smart home to a real C64. Every few seconds the [WiC64](https://github.com/WiC64-Team) Wi-Fi module
 fetches a ready-drawn screen from your Home Assistant: clock, weather, temperatures, who is home, music, events,
 shopping list, history and up to eight switches. You set it all up by drag and drop in the Home Assistant sidebar.
@@ -174,6 +178,20 @@ version about 2.5 KB) and does not need to change for new blocks.
 Own blocks: add an entry to `BLOCKS` and a drawing function to `DRAW` in `ha64/app/render.py`, and name and help texts
 to the files in `ha64/app/lang/`. The setup page picks it up automatically.
 
+## Vibe coded, openly declared
+
+HA64 is vibe coded: its code was written with AI, and I say so openly. The AI was the tool. What to build, how it
+should look and whether it really works is decided by people, at the real machine.
+
+| What | Who |
+|---|---|
+| Idea, concept, design | a human: Jens (Atomlabor) |
+| Code | AI as a tool, directed by Jens |
+| Beta testing on real hardware | humans: Jens on a C64 with WiC64, Holger on a C64 Ultimate |
+
+Automated tests in a 6502 simulator run on GitHub as well. AI coding still has a dodgy reputation. I think it deserves
+better, as long as you say how something was made and someone stands behind the result.
+
 ## Contributing
 
 Bugs and ideas are welcome as [issues](https://github.com/atomlabor/ha64/issues), and so are photos of HA64 on real
@@ -187,6 +205,7 @@ C64s and translations.
 - [WiC64 team](https://github.com/WiC64-Team/wic64-library) for the WiC64, the protocol description and the
   [user authentication](https://github.com/WiC64-Team/wic64-library#user-authentication) with `%auth`
 - [py65](https://github.com/mnaberez/py65) for the 6502 opcode table
+- [Cinzel](https://github.com/NDISCOVER/Cinzel) (SIL Open Font License) for the lettering on the seal
 
 All icons and fonts on the C64 screen were drawn anew for HA64. The letters come from your own C64's character ROM at
 run time.

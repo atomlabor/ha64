@@ -6,6 +6,10 @@
 &nbsp;[![Atomlabor Blog](https://img.shields.io/badge/Blog-blog.atomlabor.de-6c5eb5?style=flat)](https://blog.atomlabor.de)
 &nbsp;[![Build](https://github.com/atomlabor/ha64/actions/workflows/build.yml/badge.svg)](https://github.com/atomlabor/ha64/actions/workflows/build.yml)
 
+<p align="center">
+  <a href="#vibe-coded-offen-deklariert"><img src="docs/seal-de.svg" width="260" alt="Vibe coded, offen deklariert: KI als Werkzeug, von Menschen erdacht und gestaltet, an echter Hardware erprobt"></a>
+</p>
+
 HA64 bringt dein Smart Home auf einen echten C64. Das WLAN-Modul [WiC64](https://github.com/WiC64-Team) holt alle paar
 Sekunden einen fertig gezeichneten Bildschirm von deinem Home Assistant: Uhr, Wetter, Temperaturen, wer zu Hause
 ist, Musik, Termine, Einkaufsliste, Verlauf und bis zu acht Schalter. Eingerichtet wird alles per Drag & Drop
@@ -179,8 +183,22 @@ dem C64 weniger als 1,5 KB und muss für neue Bausteine nicht geändert werden.
 - `tools/demo.py` – zeichnet die Vorschaubilder oben
 - `tools/sim_ultimate.py` – testet `ha64u.prg` in einem 6502-Simulator gegen ein nachgebautes Command Interface
 
-Eigene Bausteine: in `ha64/app/render.py` einen Eintrag in `BLOCKS` und eine Zeichenfunktion in `DRAW` anlegen.
-Die Einrichtungsseite übernimmt ihn automatisch.
+Eigene Bausteine: in `ha64/app/render.py` einen Eintrag in `BLOCKS` und eine Zeichenfunktion in `DRAW` anlegen,
+Name und Hilfetexte in die Dateien unter `ha64/app/lang/` eintragen. Die Einrichtungsseite übernimmt ihn automatisch.
+
+## Vibe coded, offen deklariert
+
+HA64 ist gevibecoded: Der Code ist mit KI entstanden, und das sage ich offen. Die KI war das Werkzeug. Was gebaut
+wird, wie es aussehen soll und ob es wirklich läuft, entscheiden Menschen, an der echten Maschine.
+
+| Was | Wer |
+|---|---|
+| Idee, Konzept, Design | ein Mensch: Jens (Atomlabor) |
+| Code | KI als Werkzeug, angeleitet von Jens |
+| Beta-Test an echter Hardware | Menschen: Jens am C64 mit WiC64, Holger am C64 Ultimate |
+
+Dazu laufen auf GitHub automatische Tests in einem 6502-Simulator. KI-Coding steckt noch in der Schmuddelecke. Ich
+finde, da gehört es nicht hin, solange man sagt, wie etwas entstanden ist, und jemand für das Ergebnis geradesteht.
 
 ## Mitmachen
 
@@ -194,6 +212,7 @@ besonders willkommen.
 - Holger für die Adresseingabe am C64 Ultimate
 - [WiC64-Team](https://github.com/WiC64-Team/wic64-library) für das WiC64, die Protokollbeschreibung und die
   [Benutzer-Anmeldung](https://github.com/WiC64-Team/wic64-library#user-authentication) mit `%auth`
+- [Cinzel](https://github.com/NDISCOVER/Cinzel) (SIL Open Font License) für die Schrift im Siegel
 - [py65](https://github.com/mnaberez/py65) für die 6502-Opcode-Tabelle
 
 Alle Symbole und Schriften auf dem C64-Bildschirm sind für HA64 neu gezeichnet. Die Buchstaben stammen zur Laufzeit
