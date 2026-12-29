@@ -15,6 +15,8 @@ Sekunden einen fertig gezeichneten Bildschirm von deinem Home Assistant: Uhr, We
 ist, Musik, Termine, Einkaufsliste, Verlauf und bis zu acht Schalter. Eingerichtet wird alles per Drag & Drop
 in der Home-Assistant-Seitenleiste.
 
+Wie es dazu kam: **[HA64 im Atomlabor Blog](https://blog.atomlabor.de/2026/12/ha64-home-assistant-dashboard-auf-dem.html)**.
+
 | Seite 1 | Seite 2 |
 |---|---|
 | ![Seite 1](docs/seite1.png) | ![Seite 2](docs/seite2.png) |

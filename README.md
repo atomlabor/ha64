@@ -14,6 +14,8 @@ HA64 brings your smart home to a real C64. Every few seconds the [WiC64](https:/
 fetches a ready-drawn screen from your Home Assistant: clock, weather, temperatures, who is home, music, events,
 shopping list, history and up to eight switches. You set it all up by drag and drop in the Home Assistant sidebar.
 
+How it came about: **[HA64 in the Atomlabor Blog](https://blog.atomlabor.de/2026/12/ha64-home-assistant-dashboard-auf-dem.html)** (German).
+
 | Page 1 | Page 2 |
 |---|---|
 | ![Page 1](docs/page1.png) | ![Page 2](docs/page2.png) |
