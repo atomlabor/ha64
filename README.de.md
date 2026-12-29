@@ -137,6 +137,8 @@ Wer am Ultimate schalten will, stellt „Jeder im Heimnetz“ ein.
 
 Ein WiC64 am Userport des Ultimate funktioniert natürlich auch, dann einfach `ha64.prg` nehmen.
 
+So sieht HA64 auf einem C64 Ultimate aus: **[Video von NewOldBits](https://www.youtube.com/watch?v=ntuidAPVnpY)** (YouTube, 4 Minuten).
+
 ## Sicherheit
 
 Das WiC64 kann sich bei Home Assistant nicht anmelden. Deshalb beantwortet HA64 auf Port 8064 Anfragen ohne

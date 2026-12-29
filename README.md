@@ -131,6 +131,8 @@ Ultimate, choose "Anyone on the home network".
 
 A WiC64 on the Ultimate's user port works too, of course; then simply use `ha64.prg`.
 
+See HA64 running on a C64 Ultimate: **[video by NewOldBits](https://www.youtube.com/watch?v=ntuidAPVnpY)** (YouTube, German, 4 minutes).
+
 ## Security
 
 The WiC64 cannot log in to Home Assistant. That is why HA64 answers requests on port 8064 without a password. It
